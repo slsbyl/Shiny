@@ -5,8 +5,8 @@ import axios, { AxiosError, type AxiosInstance } from "axios";
  * the typed modules in src/api, which use the client below (it carries the session token).
  */
 
-export const API_BASE_URL: string =
-  import.meta.env.VITE_API_BASE_URL || "https://fluffy-production-cb3b.up.railway.app/api/v1";
+/** Set VITE_API_BASE_URL when building for the web (e.g. https://shiny-api.onrender.com/api/v1). */
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1";
 
 type TokenGetter = () => string | null;
 type UnauthorizedHandler = () => void;

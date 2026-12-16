@@ -8,7 +8,6 @@ const env = process.env;
 export const isProduction = env.NODE_ENV === 'production' || Boolean(env.RAILWAY_ENVIRONMENT);
 export const isTest = env.NODE_ENV === 'test';
 
-const PRODUCTION_FRONTEND = 'https://fluffy-ruby.vercel.app';
 const LOCAL_FRONTENDS = ['http://localhost:8080', 'http://localhost:5173', 'http://localhost:3000'];
 
 function resolveJwtSecret() {
@@ -54,7 +53,10 @@ function splitList(value) {
     .filter(Boolean);
 }
 
-const frontendUrl = (env.FRONTEND_URL || (isProduction ? PRODUCTION_FRONTEND : LOCAL_FRONTENDS[0])).replace(/\/$/, '');
+if (isProduction && !env.FRONTEND_URL) {
+  console.warn('[config] FRONTEND_URL is not set: the website will not be allowed to call this API, and email links will be wrong.');
+}
+const frontendUrl = (env.FRONTEND_URL || LOCAL_FRONTENDS[0]).replace(/\/$/, '');
 
 if (isProduction && env.RATE_LIMIT === 'off') {
   console.warn('[config] RATE_LIMIT=off: request limits are disabled. Use this only on a test environment.');
@@ -68,7 +70,6 @@ export const config = Object.freeze({
   frontendUrl,
   corsOrigins: [
     ...new Set([
-      PRODUCTION_FRONTEND,
       frontendUrl,
       ...splitList(env.CORS_ORIGINS),
       ...(isProduction ? [] : LOCAL_FRONTENDS),

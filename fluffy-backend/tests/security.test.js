@@ -15,8 +15,8 @@ describe('HTTP hardening', () => {
   });
 
   it('allows the Shiny frontend origin and blocks unknown origins', async () => {
-    const allowed = await api().get('/api/v1/health').set('Origin', 'https://fluffy-ruby.vercel.app');
-    expect(allowed.headers['access-control-allow-origin']).toBe('https://fluffy-ruby.vercel.app');
+    const allowed = await api().get('/api/v1/health').set('Origin', 'http://localhost:8080');
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:8080');
 
     const blocked = await api().get('/api/v1/health').set('Origin', 'https://evil.up.railway.app');
     expect(blocked.status).toBe(403);
