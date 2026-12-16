@@ -1,0 +1,36 @@
+# Render Blueprint for the Shiny API (free plan). In Render: New → Blueprint → pick this repository.
+# Values marked "sync: false" are secrets: Render asks for them once, in its dashboard.
+services:
+  - type: web
+    name: shiny-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: fluffy-backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: HUGGINGFACE_API_KEY
+        sync: false

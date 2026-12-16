@@ -1,0 +1,211 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Shiny design tokens.
+ *   paper  #FFFBFA  page background
+ *   ink    #2C191E  text
+ *   petal  #ECAFB7  primary buttons (dark text on top)
+ *   blush  #F5D5D8  shipping band / soft fills
+ *   mist   #F1ECEC  product photo backdrop
+ *   rose   #E26F8A  paw prints and small accents
+ */
+@layer base {
+  :root {
+    --background: 12 100% 99%;
+    --foreground: 344 28% 14%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 344 28% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 344 28% 14%;
+
+    --primary: 352 62% 81%;
+    --primary-foreground: 344 28% 14%;
+
+    --secondary: 354 45% 95%;
+    --secondary-foreground: 344 28% 18%;
+
+    --muted: 0 14% 94%;
+    --muted-foreground: 345 8% 42%;
+
+    --accent: 354 62% 90%;
+    --accent-foreground: 344 28% 14%;
+
+    --destructive: 352 65% 46%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 350 14% 88%;
+    --input: 350 14% 84%;
+    --ring: 352 55% 70%;
+
+    --radius: 0.25rem;
+
+    --paper: 12 100% 99%;
+    --ink: 344 28% 14%;
+    --petal: 352 62% 81%;
+    --petal-deep: 352 52% 74%;
+    --blush: 354 62% 90%;
+    --mist: 0 14% 93%;
+    --rose: 346 66% 66%;
+
+    --font-display: "Prata", "Playfair Display", "Noto Naskh Arabic", Georgia, serif;
+    --font-serif: "Cormorant Garamond", "Noto Naskh Arabic", Georgia, serif;
+    --font-body: "Lato", "Noto Sans Arabic", system-ui, sans-serif;
+
+    --shadow-soft: 0 4px 20px -6px hsl(346 40% 60% / 0.18);
+    --shadow-card: 0 10px 30px -14px hsl(346 40% 40% / 0.22);
+    --shadow-elevated: 0 24px 60px -20px hsl(346 40% 30% / 0.28);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Guard against a stray pixel of sideways scrolling on phones; clip (unlike hidden) keeps the sticky header. */
+  body {
+    overflow-x: clip;
+  }
+
+
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-body);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  ::selection {
+    background: hsl(var(--petal) / 0.6);
+    color: hsl(var(--ink));
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* The brand's faint pink leopard paper (seamless tile from the artwork, scaled to the mockup). */
+  .leopard-paper {
+    background-color: #fdf8f8;
+    background-image: url("./assets/brand/leopard-paper.png");
+    background-size: 26.25rem 26.25rem;
+  }
+
+  /* Small, wide-spaced capitals used across the mockup ("TIMELESS PIECES", nav, footer). */
+  .eyebrow {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.32em;
+  }
+
+  .btn-shiny {
+    @apply relative inline-flex items-center justify-center gap-4 overflow-hidden whitespace-nowrap rounded-[3px] bg-petal px-9 py-3.5 text-ink shadow-soft transition-all duration-300;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.28em;
+    font-size: 0.8rem;
+  }
+  .btn-shiny:hover {
+    @apply bg-petal-deep;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+  }
+  .btn-shiny:disabled {
+    @apply cursor-not-allowed opacity-60;
+    transform: none;
+  }
+  /* A soft light sweep across the button on hover. */
+  .btn-shiny::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-120%) skewX(-20deg);
+    background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.55), transparent);
+    transition: transform 0.7s ease;
+  }
+  .btn-shiny:hover::after {
+    transform: translateX(120%) skewX(-20deg);
+  }
+
+  .btn-shiny-lg {
+    @apply gap-6 px-10 py-4 text-[0.85rem] md:px-12 md:py-[1.15rem] md:text-[clamp(0.85rem,1.2vw,1.1rem)];
+  }
+
+  .btn-outline-shiny {
+    @apply inline-flex items-center justify-center gap-3 rounded-[3px] border border-ink/70 bg-transparent px-7 py-3 text-ink transition-colors duration-300 hover:bg-ink hover:text-paper;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    font-size: 0.72rem;
+  }
+
+  .field {
+    @apply h-11 w-full rounded-[3px] border border-input bg-white/80 px-3.5 text-sm text-ink transition-colors placeholder:text-muted-foreground/70 focus:border-petal-deep focus:outline-none focus:ring-2 focus:ring-petal/60 disabled:opacity-60;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[0.68rem] text-muted-foreground;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+  }
+
+  .panel {
+    @apply rounded-md border border-border bg-white/90 shadow-card;
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
+  }
+  .scrollbar-hide {
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

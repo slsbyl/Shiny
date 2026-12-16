@@ -1,0 +1,44 @@
+import { Client } from '@gradio/client';
+import { config } from '../config/env.js';
+import { AppError, asyncHandler } from '../utils/AppError.js';
+
+const TRY_ON_SPACE = 'fashn-ai/fashn-vton-1.5';
+
+function dataUrlToBlob(dataUrl) {
+  const [header, base64] = dataUrl.split(',');
+  const type = header.slice(5, header.indexOf(';'));
+  return new Blob([Buffer.from(base64, 'base64')], { type });
+}
+
+function garmentCategory(category = '') {
+  const value = category.toLowerCase();
+  if (['bottom', 'pant', 'skirt', 'trouser'].some((word) => value.includes(word))) return 'bottoms';
+  if (['dress', 'one-piece', 'abaya', 'jumpsuit'].some((word) => value.includes(word))) return 'one-pieces';
+  return 'tops';
+}
+
+export const tryOn = asyncHandler(async (req, res) => {
+  const { humanImage, productImage, category } = req.validated.body;
+
+  let result;
+  try {
+    const client = await Client.connect(TRY_ON_SPACE, config.huggingFaceApiKey ? { hf_token: config.huggingFaceApiKey } : {});
+    result = await client.predict('/try_on', {
+      person_image: dataUrlToBlob(humanImage),
+      garment_image: dataUrlToBlob(productImage),
+      category: garmentCategory(category),
+      garment_photo_type: 'model',
+      num_timesteps: 30,
+      guidance_scale: 1.5,
+      seed: 42,
+      segmentation_free: true,
+    });
+  } catch (err) {
+    console.error('[vto] Try-on service failed:', err.message);
+    throw new AppError(502, 'The try-on service is busy right now. Please try again in a minute.');
+  }
+
+  const resultImage = result?.data?.[0]?.url || result?.data?.[0];
+  if (typeof resultImage !== 'string') throw new AppError(502, 'The try-on service returned no image.');
+  res.json({ status: 'success', data: { resultImage } });
+});
