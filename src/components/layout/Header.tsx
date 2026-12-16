@@ -55,7 +55,7 @@ const Header = () => {
         scrolled && "shadow-soft",
       )}
     >
-      <div className="relative mx-auto flex h-16 max-w-[1480px] items-center px-2 md:h-20 md:px-8 lg:h-[104px] lg:px-[6.5%]">
+      <div className="relative mx-auto flex h-[76px] max-w-[1480px] items-center px-2 md:h-[92px] md:px-8 lg:h-[120px] lg:px-[6.5%]">
         {/* Phones: menu button on the left, logo centred. */}
         <button
           type="button"
@@ -69,7 +69,8 @@ const Header = () => {
           {menuOpen ? <X className={iconSize} strokeWidth={1.5} /> : <Menu className={iconSize} strokeWidth={1.5} />}
         </button>
 
-        <div className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0">
+        {/* Nudged down a little: the tail of the "S" otherwise sits against the top edge. */}
+        <div className="absolute left-1/2 -translate-x-1/2 pt-2 md:static md:translate-x-0 lg:pt-3">
           <Logo className="w-[92px] md:w-[124px] lg:w-[160px]" />
         </div>
 
