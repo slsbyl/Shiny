@@ -7,7 +7,7 @@ import { escapeHtml } from '../utils/html.js';
  * Layouts use tables and inline styles because email apps (Gmail, Outlook) ignore most CSS.
  */
 
-const BRAND = { pink: '#ECAFB7', rose: '#D4567A', blush: '#F8E1E4', cream: '#FBF4E4', paper: '#FFFBFA', ink: '#2C191E', muted: '#8A7378', line: '#F1D9DC' };
+const BRAND = { pink: '#ECAFB7', rose: '#D4567A', blush: '#F8E1E4', cream: '#FFFDF7', paper: '#FFFBFA', ink: '#2C191E', muted: '#8A7378', line: '#F1D9DC' };
 const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 const FONT = "'Segoe UI', Tahoma, Arial, sans-serif";
 
@@ -46,7 +46,7 @@ function layout({ preheader = '', heading, body, unsubscribeUrl }) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.cream};">
     <tr><td align="center" style="padding:28px 12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background:${BRAND.paper}; border-radius:18px; overflow:hidden; box-shadow:0 6px 24px rgba(44,25,30,0.08);">
-        <tr><td align="center" style="padding:30px 24px 18px; background:${BRAND.cream}; border-bottom:3px solid ${BRAND.pink};">
+        <tr><td align="center" style="padding:30px 24px 18px; background:${BRAND.cream};">
           <a href="${escapeHtml(config.frontendUrl)}"><img src="${logoUrl()}" width="150" alt="Shiny" style="display:block; width:150px; max-width:60%; height:auto; border:0;"></a>
           <p style="margin:10px 0 0; font-family:${FONT}; font-size:10px; letter-spacing:4px; color:${BRAND.muted};">MODESTY, MADE BEAUTIFUL</p>
         </td></tr>
