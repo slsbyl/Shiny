@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight } from "lucide-react";
@@ -9,7 +9,6 @@ import SectionTitle from "@/components/brand/SectionTitle";
 import ProductGrid, { ProductGridSkeleton } from "@/components/shop/ProductGrid";
 import StatusMessage from "@/components/shop/StatusMessage";
 import { useProducts } from "@/hooks/useCatalog";
-import { holdSplash, releaseSplash, useSplashDone } from "@/lib/splash";
 import type { Product } from "@/types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -34,25 +33,8 @@ const Sparkle = ({ className, delay }: { className: string; delay: number }) => 
   </motion.svg>
 );
 
-/** Keeps the opening screen up until `ready` turns true (or the page goes away). */
-const useSplashHold = (key: string, ready: boolean) => {
-  useState(() => holdSplash(key));
-  useEffect(() => {
-    if (ready) releaseSplash(key);
-  }, [key, ready]);
-  useEffect(() => () => releaseSplash(key), [key]);
-};
-
 const Hero = () => {
   const ref = useRef<HTMLElement>(null);
-  const leopardRef = useRef<HTMLImageElement>(null);
-  const [leopardLoaded, setLeopardLoaded] = useState(false);
-  useSplashHold("home-leopard", leopardLoaded);
-  useEffect(() => {
-    if (leopardRef.current?.complete) setLeopardLoaded(true);
-  }, []);
-  // The entrance plays once the opening screen fades, so it is never spent behind it.
-  const play = useSplashDone();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const leopardY = useTransform(scrollYProgress, [0, 1], [0, 70]);
   const textY = useTransform(scrollYProgress, [0, 1], [0, -40]);
@@ -68,9 +50,9 @@ const Hero = () => {
               <span key={line} className="block overflow-hidden pb-[0.08em]">
                 <motion.span
                   className="block"
-                  initial={{ y: "105%", opacity: 0 }}
-                  animate={play ? { y: 0, opacity: 1 } : undefined}
-                  transition={{ duration: 1.1, delay: 0.1 + i * 0.16, ease: EASE }}
+                  initial={{ y: "105%" }}
+                  animate={{ y: 0 }}
+                  transition={{ duration: 1, delay: 0.15 + i * 0.14, ease: EASE }}
                 >
                   {line}
                 </motion.span>
@@ -80,16 +62,16 @@ const Hero = () => {
 
           <motion.p
             className="eyebrow mt-4 text-[0.72rem] leading-[2.05] tracking-[0.4em] text-ink md:mt-[min(1.95vw,1.75rem)] md:text-[min(1.32vw,1.25rem)]"
-            initial={{ opacity: 0, y: 12 }}
-            animate={play ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.9, delay: 0.5, ease: EASE }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.55, ease: EASE }}
           >
             Timeless pieces
             <br />
             For a brighter you
           </motion.p>
 
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={play ? { opacity: 1, y: 0 } : undefined} transition={{ duration: 0.9, delay: 0.7, ease: EASE }}>
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.75, ease: EASE }}>
             <Link
               to="/shop"
               className="btn-shiny group mt-6 md:mt-[min(2.5vw,2.25rem)] md:gap-[min(1.7vw,1.5rem)] md:px-[min(3.33vw,3rem)] md:py-[min(1.25vw,1.15rem)] md:text-[min(1.2vw,1.1rem)]"
@@ -104,18 +86,15 @@ const Hero = () => {
         <motion.div
           className="relative mt-4 h-[340px] md:absolute md:bottom-[min(-1vw,-0.875rem)] md:left-[48.6%] md:mt-0 md:h-[calc(100%-min(1.1vw,1rem))]"
           style={{ y: leopardY }}
-          initial={{ opacity: 0, x: 48, scale: 0.96, filter: "blur(6px)" }}
-          animate={play ? { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" } : undefined}
-          transition={{ duration: 1.3, delay: 0.2, ease: EASE }}
+          initial={{ opacity: 0, x: 40, scale: 0.97 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          transition={{ duration: 1.2, delay: 0.25, ease: EASE }}
         >
           <div className="h-full animate-float-soft [animation-delay:1.4s]">
             <img
               src={leopard}
               srcSet={`${leopardSmall} 600w, ${leopard} 1000w`}
               sizes="(max-width: 767px) 55vw, 40vw"
-              ref={leopardRef}
-              onLoad={() => setLeopardLoaded(true)}
-              onError={() => setLeopardLoaded(true)}
               alt="A leopard wearing a pink beret and pearls, blowing a bubble"
               width={1000}
               height={1384}
@@ -133,8 +112,8 @@ const Hero = () => {
         <motion.div
           className="pointer-events-none absolute left-[83.5%] top-[27%] hidden w-[12%] text-center md:block"
           initial={{ opacity: 0, rotate: -2, y: 8 }}
-          animate={play ? { opacity: 1, rotate: -9, y: 0 } : undefined}
-          transition={{ duration: 1, delay: 0.95, ease: EASE }}
+          animate={{ opacity: 1, rotate: -9, y: 0 }}
+          transition={{ duration: 1, delay: 1.05, ease: EASE }}
         >
           <p className="font-display text-[min(1.2vw,1.1rem)] uppercase leading-[1.6] tracking-[0.16em] whitespace-nowrap text-ink/70">
             Confidence
@@ -143,7 +122,7 @@ const Hero = () => {
             <br />
             on you
           </p>
-          {play && <HeartDoodle className="mx-auto mt-[0.6em] text-[min(1.1vw,1rem)]" delay={1.4} />}
+          <HeartDoodle className="mx-auto mt-[0.6em] text-[min(1.1vw,1rem)]" delay={1.5} />
         </motion.div>
       </div>
     </section>
@@ -152,7 +131,6 @@ const Hero = () => {
 
 const NewArrivals = () => {
   const { data: products, isLoading, isError, refetch } = useProducts();
-  useSplashHold("home-products", !isLoading);
   const arrivals = useMemo(() => pickNewArrivals(products ?? []), [products]);
 
   return (
