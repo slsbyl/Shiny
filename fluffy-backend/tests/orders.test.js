@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import Product from '../models/productModel.js';
 import { ORDER_STATUSES } from '../models/orderModel.js';
 import Settings from '../models/settingsModel.js';
-import { renderOrderConfirmation } from '../services/emailService.js';
+import { devOutbox, orderItemImageUrl, renderOrderCancelled, renderOrderConfirmation } from '../services/emailService.js';
 import { api, bearer, createOwner, createProduct, orderCode, useDatabase } from './helpers.js';
 
 useDatabase();
@@ -175,6 +175,57 @@ describe('cancelling an order', () => {
 });
 
 describe('order emails', () => {
+  const lastEmail = (to, subject) => [...devOutbox].reverse().find((m) => m.to === to && m.subject.includes(subject));
+
+  it('sends a confirmation with every piece, its photo and name once the order is placed', async () => {
+    const product = await createProduct({ name: 'Linen Abaya', image: 'https://res.cloudinary.com/demo/image/upload/v1/abaya.jpg' });
+    const res = await order([{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }]);
+    expect(res.status).toBe(201);
+    const mail = lastEmail(customer.email, 'تم تأكيد طلبك');
+    expect(mail).toBeDefined();
+    expect(mail.html).toContain('Linen Abaya');
+    expect(mail.html).toContain('abaya.jpg');
+    expect(mail.html).toContain('كاش عند الاستلام');
+    expect(mail.html).toContain('خلال 60 دقيقة');
+  });
+
+  it('emails the customer when they cancel, with the cancelled pieces', async () => {
+    const product = await createProduct({ name: 'Pleated Skirt', stock: 3 });
+    const res = await order([{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }]);
+    const { orderId, cancelToken } = res.body.data;
+    expect((await api().post(`/api/v1/orders/${orderId}/cancel`).send({ cancelToken })).status).toBe(200);
+    const mail = lastEmail(customer.email, 'تم إلغاء طلبك');
+    expect(mail).toBeDefined();
+    expect(mail.html).toContain('Pleated Skirt');
+    expect(mail.html).toContain('طلبك اتلغى زي ما طلبتي');
+    expect(mail.html).toContain(`/api/v1/products/${product._id}/image`);
+  });
+
+  it('says the shop cancelled it when staff cancel the order', async () => {
+    const product = await createProduct({ name: 'Wrap Top', stock: 3 });
+    const res = await order([{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }]);
+    const { token } = await createOwner();
+    expect((await api().patch(`/api/v1/orders/${res.body.data.orderId}/status`).set(bearer(token)).send({ status: 'ملغي' })).status).toBe(200);
+    const mail = lastEmail(customer.email, 'تم إلغاء طلبك');
+    expect(mail.html).toContain('فريق Shiny لغى طلبك');
+    expect(mail.html).toContain('Wrap Top');
+  });
+
+  it('uses no pink backgrounds', () => {
+    const { html } = renderOrderCancelled({
+      _id: 'abcdef123456', customerName: 'Sara', status: 'ملغي',
+      items: [{ productName: 'Dress', image: '/og-image.jpg', size: 'M', quantity: 1, price: 100 }],
+      subtotal: 100, shippingFee: 0, totalAmount: 100,
+    });
+    for (const pink of ['#ECAFB7', '#F8E1E4', '#F1D9DC', '#D4567A']) expect(html.toUpperCase()).not.toContain(pink);
+  });
+
+  it('gives every order line a photo address email apps can load', () => {
+    expect(orderItemImageUrl({ image: '/og-image.jpg' })).toMatch(/^https?:\/\/.+\/og-image\.jpg$/);
+    expect(orderItemImageUrl({ productId: 'abc123' })).toMatch(/\/api\/v1\/products\/abc123\/image$/);
+    expect(orderItemImageUrl({})).toBe('');
+  });
+
   it('escapes customer-supplied text', () => {
     const { html } = renderOrderConfirmation({
       _id: 'abcdef123456',

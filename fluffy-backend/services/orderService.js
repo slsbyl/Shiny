@@ -6,7 +6,7 @@ import { hashToken, randomToken } from '../utils/tokens.js';
 import { config } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { getShippingRates } from './shippingService.js';
-import { renderOrderConfirmation, renderOrderStatus, sendEmail } from './emailService.js';
+import { renderOrderCancelled, renderOrderConfirmation, renderOrderStatus, sendEmail } from './emailService.js';
 import { notifyOrderPlaced, notifyOrderStatus } from './notificationService.js';
 import { checkCode, consumeCode } from './emailCodeService.js';
 import { clearProductCache } from './productCache.js';
@@ -158,7 +158,7 @@ export async function placeOrder(input, { user } = {}) {
   if (usedCode) await consumeCode(input.email, 'order');
 
   // Fire-and-forget: the customer should not wait for the email provider.
-  sendEmail({ to: order.email, ...renderOrderConfirmation(order) });
+  sendEmail({ to: order.email, ...renderOrderConfirmation(order, { cancelMinutes: CANCEL_WINDOW_MS / 60000 }) });
   notifyOrderPlaced(order);
 
   return { order, cancelToken };
@@ -178,9 +178,13 @@ function tokenMatches(order, cancelToken) {
  * The status flip is atomic, so stock can never be returned twice.
  */
 /** Tells the customer about a status change, in the app and by email (fire-and-forget). */
-function announceStatus(order) {
+function announceStatus(order, { byStaff = false } = {}) {
   notifyOrderStatus(order);
-  if (order.email) sendEmail({ to: order.email, ...renderOrderStatus(order, STATUS_LABELS[order.status]) });
+  if (!order.email) return;
+  const email = CANCELLED_STATUSES.includes(order.status)
+    ? renderOrderCancelled(order, { byStaff })
+    : renderOrderStatus(order, STATUS_LABELS[order.status]);
+  sendEmail({ to: order.email, ...email });
 }
 
 /** Why a customer can no longer cancel, in words that match the order's real status (DEF-010). */
@@ -208,7 +212,7 @@ export async function cancelOrder(orderId, { isStaff = false, cancelToken } = {}
   if (!cancelled) throw new AppError(409, 'This order is already cancelled.');
 
   await restoreStock(stockLines(cancelled.items));
-  announceStatus(cancelled);
+  announceStatus(cancelled, { byStaff: isStaff });
   return cancelled;
 }
 
