@@ -45,7 +45,7 @@ function layout({ preheader = '', heading, body, unsubscribeUrl }) {
   <div style="display:none; max-height:0; overflow:hidden; opacity:0;">${escapeHtml(preheader)}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.cream};">
     <tr><td align="center" style="padding:28px 12px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background:${BRAND.paper}; border-radius:18px; overflow:hidden; box-shadow:0 6px 24px rgba(44,25,30,0.08);">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background:${BRAND.cream}; border-radius:18px; overflow:hidden;">
         <tr><td align="center" style="padding:30px 24px 18px; background:${BRAND.cream};">
           <a href="${escapeHtml(config.frontendUrl)}"><img src="${logoUrl()}" width="150" alt="Shiny" style="display:block; width:150px; max-width:60%; height:auto; border:0;"></a>
           <p style="margin:10px 0 0; font-family:${FONT}; font-size:10px; letter-spacing:4px; color:${BRAND.muted};">MODESTY, MADE BEAUTIFUL</p>
@@ -54,7 +54,7 @@ function layout({ preheader = '', heading, body, unsubscribeUrl }) {
           <h1 style="margin:0 0 14px; font-size:22px; line-height:1.4; font-weight:bold;">${escapeHtml(heading)}</h1>
           ${body}
         </td></tr>
-        <tr><td align="center" style="padding:20px 24px 26px; font-family:${FONT}; border-top:1px solid ${BRAND.line};">
+        <tr><td align="center" style="padding:20px 24px 26px; font-family:${FONT};">
           <p style="margin:0 0 10px;">${socials}</p>
           <p style="margin:0; font-size:11px; color:${BRAND.muted};">&copy; ${new Date().getFullYear()} Shiny. All rights reserved.</p>
           ${
