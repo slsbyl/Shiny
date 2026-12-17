@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  * leopard picture are ready. It shows for at least MIN_MS so the tail animation is seen,
  * and never longer than MAX_MS (the free API can take up to a minute to wake up).
  */
-const MIN_MS = 1100;
+const MIN_MS = 1500;
 const MAX_MS = 7000;
 const FADE_MS = 600;
 
