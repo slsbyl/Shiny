@@ -31,27 +31,25 @@
     <!-- Opening screen: the S rocks gently until the shop is ready (src/lib/splash.ts hides it). -->
     <style>
       #splash {
+        --L: min(78vw, 340px); /* full logo width; the loader shows only its S */
         position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
         background: #fffbfa;
         transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.6s;
         animation: splash-failsafe 0.5s ease 12s forwards;
       }
       #splash.splash-out { opacity: 0; visibility: hidden; }
+      /* A window the width of the S only (the S is the left third of the logo). */
       .splash-logo {
-        position: relative; width: min(56vw, 250px); aspect-ratio: 640 / 419;
+        position: relative; width: calc(var(--L) * 0.33); height: calc(var(--L) * 0.655);
         animation: splash-in 1s cubic-bezier(0.22, 1, 0.36, 1) both;
       }
       #splash.splash-out .splash-logo {
         transform: scale(1.03); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      .splash-logo > * {
-        position: absolute; inset: 0;
-        background: url(/brand/shiny-logo.webp) center / 100% 100% no-repeat;
-      }
-      /* "hiny" (and the paw) stays still. */
-      .splash-word { clip-path: inset(0 0 0 32.3%); }
-      /* The S: only its tail moves. The base stays fixed where it meets the "h", and the tip swings left and right. */
+      /* The S: only its tail moves. The base stays fixed, and the tip swings left and right. */
       .splash-s {
+        position: absolute; left: 0; top: 0; width: var(--L); height: calc(var(--L) * 0.655);
+        background: url(/brand/shiny-logo.webp) center / 100% 100% no-repeat;
         clip-path: inset(0 67.7% 16% 0);
         transform-origin: 28% 84%;
         animation: splash-sway 2.4s ease-in-out infinite;
@@ -77,7 +75,6 @@
     <div id="splash" role="status" aria-live="polite" data-testid="splash">
       <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Loading Shiny…</span>
       <div class="splash-logo" aria-hidden="true">
-        <div class="splash-word"></div>
         <div class="splash-s"></div>
       </div>
     </div>
