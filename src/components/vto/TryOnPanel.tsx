@@ -4,7 +4,7 @@ import { Download, ImagePlus, RefreshCw, Sparkles } from "lucide-react";
 import { vtoApi } from "@/api/vto";
 import { getErrorMessage } from "@/lib/api";
 import { fileToDataUrl, urlToDataUrl } from "@/lib/image";
-import { cdnProps } from "@/lib/cdnImage";
+import { cdnJpeg, cdnProps } from "@/lib/cdnImage";
 import type { Product } from "@/types";
 
 /**
@@ -35,7 +35,8 @@ const TryOnPanel = ({ product }: { product: Product | null }) => {
     setError(null);
     setResult(null);
     try {
-      const productImage = await urlToDataUrl(garment);
+      // A 1024px JPEG is plenty for the model and uploads quickly on a phone.
+      const productImage = await urlToDataUrl(cdnJpeg(garment, 1024));
       setResult(await vtoApi.tryOn({ humanImage: photo, productImage, category: product.category }));
     } catch (err) {
       setError(getErrorMessage(err, "The try-on service is busy right now. Please try again in a minute."));

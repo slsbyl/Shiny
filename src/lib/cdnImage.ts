@@ -11,6 +11,14 @@ export function cdnImage(url: string | undefined, width: number): string | undef
   return url.replace(UPLOAD, `${UPLOAD}c_limit,w_${width},f_auto,q_auto/`);
 }
 
+/**
+ * A JPEG copy for code that downloads the photo itself (the try-on sends it to the API, which takes
+ * JPEG/PNG/WebP/GIF only, so f_auto's AVIF must not be used here).
+ */
+export function cdnJpeg(url: string, width: number): string {
+  return isCloudinary(url) ? url.replace(UPLOAD, `${UPLOAD}c_limit,w_${width},f_jpg,q_auto/`) : url;
+}
+
 /** srcset for a photo shown about `width` CSS pixels wide (1x and 2x screens). */
 export function cdnSrcSet(url: string | undefined, width: number): string | undefined {
   if (!url || !isCloudinary(url)) return undefined;
