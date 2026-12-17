@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, MailCheck, Minus, PartyPopper, Plus, Trash2 } from "lucide-react";
+import { Minus, PartyPopper, Plus, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import PageHeading from "@/components/layout/PageHeading";
 import StatusMessage from "@/components/shop/StatusMessage";
@@ -12,8 +12,7 @@ import { checkoutErrors, normalizePhone, toLatinDigits, type CheckoutFields } fr
 import { useCart } from "@/context/CartContext";
 import { queryKeys, useShippingInfo } from "@/hooks/useCatalog";
 import { useToast } from "@/hooks/use-toast";
-import { getErrorCode, getErrorMessage } from "@/lib/api";
-import { CodeInput, ResendCode } from "@/components/auth/CodeInput";
+import { getErrorMessage } from "@/lib/api";
 import { EGYPT_GOVERNORATES } from "@/lib/constants";
 import { colorLabel, formatPrice, shortId } from "@/lib/format";
 import { pixel } from "@/lib/metaPixel";
@@ -48,6 +47,7 @@ const FreeShippingMeter = ({ subtotal, threshold }: { subtotal: number; threshol
 
 const PlacedOrderPanel = ({ order, onDone }: { order: LastOrder; onDone: () => void }) => {
   const accountId = useAuth().user?._id ?? null;
+  const isGuest = !accountId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const cancel = useMutation({
@@ -72,10 +72,26 @@ const PlacedOrderPanel = ({ order, onDone }: { order: LastOrder; onDone: () => v
         Order <strong data-testid="order-confirmation-id">#{shortId(order.id)}</strong> is confirmed — {formatPrice(order.total)}, cash on delivery. A confirmation email is on
         its way.
       </p>
+      {isGuest && (
+        <p className="mt-4 font-body text-xs leading-relaxed text-ink/70" data-testid="order-signup-hint">
+          Create an account with the same email and this order will be waiting in <em>My orders</em>.
+        </p>
+      )}
       <div className="mt-7 flex flex-col items-center gap-3">
-        <Link to="/shop" className="btn-shiny" onClick={onDone}>
-          Continue shopping
-        </Link>
+        {isGuest ? (
+          <Link to="/signup" className="btn-shiny" data-testid="order-signup">
+            Create an account
+          </Link>
+        ) : (
+          <Link to="/shop" className="btn-shiny" onClick={onDone}>
+            Continue shopping
+          </Link>
+        )}
+        {isGuest && (
+          <Link to="/shop" className="font-body text-xs text-ink/70 underline underline-offset-4 hover:text-rose" onClick={onDone}>
+            Continue shopping
+          </Link>
+        )}
         {minutesLeft > 0 && (
           <button
             type="button"
@@ -114,13 +130,6 @@ const Cart = () => {
     landmark: "",
     notes: "",
   });
-  /** "details" is the form; "code" asks for the 6-digit code we email to confirm the order. */
-  const [step, setStep] = useState<"details" | "code">("details");
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState<string | null>(null);
-  const [sendingCode, setSendingCode] = useState(false);
-  // A confirmed account ordering to its own email has already proved the address: no code needed.
-  const trustedEmail = Boolean(user && user.emailVerified !== false && form.email.trim().toLowerCase() === user.email);
 
   useEffect(() => {
     if (user) setForm((f) => ({ ...f, customerName: f.customerName || user.name, email: f.email || user.email, phone: f.phone || user.phone || "" }));
@@ -154,7 +163,7 @@ const Cart = () => {
   const shippingFee = !form.governorate || subtotal >= freeShippingThreshold ? 0 : (rates[form.governorate] ?? 0);
 
   const placeOrder = useMutation({
-    mutationFn: (emailCode?: string) =>
+    mutationFn: () =>
       ordersApi.place({
         customerName: form.customerName.trim(),
         email: form.email.trim(),
@@ -170,7 +179,6 @@ const Cart = () => {
           notes: form.notes.trim() || undefined,
         },
         items: items.map((line) => ({ productId: line.productId, size: line.size, color: line.color, quantity: line.quantity })),
-        emailCode,
       }),
     onSuccess: ({ order, orderId, cancelToken }) => {
       const placed = { id: orderId, cancelToken, total: order.totalAmount, placedAt: Date.now() };
@@ -179,8 +187,6 @@ const Cart = () => {
       pixel.purchase(items.map((item) => item.productId), order.totalAmount);
       clearCart();
       setShowForm(false);
-      setStep("details");
-      setCode("");
       setTouched(new Set());
       setShowAllErrors(false);
       queryClient.invalidateQueries({ queryKey: queryKeys.products });
@@ -189,31 +195,8 @@ const Cart = () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    onError: (error) => {
-      const reason = getErrorCode(error);
-      if (reason === "EMAIL_CODE_REQUIRED") return void requestCode();
-      if (reason === "CODE_INVALID" || reason === "CODE_EXPIRED") {
-        setCode("");
-        return setCodeError(getErrorMessage(error));
-      }
-      toast({ title: "We couldn't place your order", description: getErrorMessage(error), variant: "destructive" });
-    },
+    onError: (error) => toast({ title: "We couldn't place your order", description: getErrorMessage(error), variant: "destructive" }),
   });
-
-  /** Emails the order code and moves to the code step. A code sent under a minute ago is still valid. */
-  const requestCode = async () => {
-    setCodeError(null);
-    setSendingCode(true);
-    try {
-      await ordersApi.sendEmailCode(form.email.trim(), form.customerName.trim());
-      setStep("code");
-    } catch (error) {
-      if (getErrorCode(error) === "CODE_COOLDOWN") setStep("code");
-      else toast({ title: "We couldn't send the code", description: getErrorMessage(error), variant: "destructive" });
-    } finally {
-      setSendingCode(false);
-    }
-  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -225,13 +208,7 @@ const Cart = () => {
       toast({ title: "Choose your governorate", description: "We need it to calculate delivery.", variant: "destructive" });
       return;
     }
-    if (trustedEmail) placeOrder.mutate(undefined);
-    else requestCode();
-  };
-
-  const confirmCode = (value: string) => {
-    setCodeError(null);
-    if (value.length === 6) placeOrder.mutate(value);
+    placeOrder.mutate();
   };
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -335,70 +312,6 @@ const Cart = () => {
                   <button type="button" className="btn-shiny mt-6 w-full" onClick={() => setShowForm(true)} data-testid="cart-checkout">
                     Checkout
                   </button>
-                ) : step === "code" ? (
-                  <motion.form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      confirmCode(code);
-                    }}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mt-6 space-y-4"
-                    data-testid="checkout-code-step"
-                  >
-                    <div className="flex items-start gap-3 border border-petal bg-blush/40 p-4">
-                      <MailCheck size={20} className="mt-0.5 shrink-0 text-rose" aria-hidden />
-                      <p className="font-body text-xs leading-relaxed text-ink/80">
-                        We sent a 6-digit code to <strong dir="ltr" className="text-ink">{form.email.trim()}</strong>. Enter it to confirm your order.
-                      </p>
-                    </div>
-                    {codeError && (
-                      <p role="alert" className="border border-destructive/30 bg-destructive/5 px-3 py-2 font-body text-xs text-destructive" data-testid="checkout-code-error">
-                        {codeError}
-                      </p>
-                    )}
-                    <div>
-                      <label className="field-label" htmlFor="co-code">Code</label>
-                      <CodeInput
-                        id="co-code"
-                        data-testid="checkout-code"
-                        autoFocus
-                        value={code}
-                        disabled={placeOrder.isPending}
-                        onChange={(value) => {
-                          setCode(value);
-                          confirmCode(value);
-                        }}
-                      />
-                    </div>
-                    <button type="submit" className="btn-shiny w-full" disabled={placeOrder.isPending || code.length !== 6} data-testid="checkout-confirm">
-                      {placeOrder.isPending ? "Placing order…" : `Confirm order · ${formatPrice(subtotal + shippingFee)}`}
-                    </button>
-                    <div className="flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStep("details");
-                          setCodeError(null);
-                        }}
-                        className="flex items-center gap-1 font-body text-xs text-ink/70 hover:text-rose"
-                      >
-                        <ArrowLeft size={13} /> Edit details
-                      </button>
-                      <ResendCode
-                        testId="checkout-resend"
-                        onResend={async () => {
-                          setCodeError(null);
-                          try {
-                            await ordersApi.sendEmailCode(form.email.trim(), form.customerName.trim());
-                          } catch (error) {
-                            setCodeError(getErrorMessage(error));
-                            throw error;
-                          }
-                        }}
-                      />
-                    </div>
-                  </motion.form>
                 ) : (
                   <motion.form onSubmit={submit} onInvalidCapture={() => setShowAllErrors(true)} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-6 space-y-3.5 overflow-hidden">
                     <div>
@@ -466,18 +379,10 @@ const Cart = () => {
                         <textarea id="co-notes" className="field h-16 resize-none py-2.5" maxLength={300} placeholder="Best time to call, gate code…" value={form.notes} onChange={set("notes")} />
                       </div>
                     </fieldset>
-                    <button type="submit" className="btn-shiny w-full" disabled={placeOrder.isPending || sendingCode} data-testid="checkout-submit">
-                      {placeOrder.isPending
-                        ? "Placing order…"
-                        : sendingCode
-                          ? "Sending code…"
-                          : trustedEmail
-                            ? `Place order · ${formatPrice(subtotal + shippingFee)}`
-                            : "Continue"}
+                    <button type="submit" className="btn-shiny w-full" disabled={placeOrder.isPending} data-testid="checkout-submit">
+                      {placeOrder.isPending ? "Placing order…" : `Place order · ${formatPrice(subtotal + shippingFee)}`}
                     </button>
-                    {!trustedEmail && (
-                      <p className="text-center font-body text-[0.6875rem] text-ink/50">We'll email you a 6-digit code to confirm your order.</p>
-                    )}
+                    <p className="text-center font-body text-[0.6875rem] text-ink/50">We'll email your order confirmation to this address.</p>
                     <p className="flex items-center justify-center gap-2 font-serif text-sm text-ink/60">
                       <Paw className="h-3.5 w-3.5 text-rose" /> Cash on delivery
                     </p>

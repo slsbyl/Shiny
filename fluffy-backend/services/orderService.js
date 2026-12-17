@@ -8,7 +8,6 @@ import { AppError } from '../utils/AppError.js';
 import { getShippingRates } from './shippingService.js';
 import { renderOrderCancelled, renderOrderConfirmation, renderOrderStatus, sendEmail } from './emailService.js';
 import { notifyOrderPlaced, notifyOrderStatus } from './notificationService.js';
-import { checkCode, consumeCode } from './emailCodeService.js';
 import { clearProductCache } from './productCache.js';
 
 const CANCEL_WINDOW_MS = 60 * 60 * 1000;
@@ -110,21 +109,19 @@ async function reserveStock(items, colorTracked) {
   return reserved;
 }
 
-/** `userId` links the order to the signed-in customer (guest checkout leaves it empty). */
 /**
- * A signed-in customer with a confirmed account ordering to their own email has already proved the
- * address. Everyone else confirms it with the emailed code, so orders can't be placed in someone else's name.
+ * Guest orders (no `user`) join the account whose confirmed email they were placed with. Runs when the
+ * email is confirmed at sign-up and again whenever "My orders" is opened, so orders a customer placed
+ * while signed out show up too. An unconfirmed account gets nothing: it has not proved the address.
  */
-async function confirmOrderEmail(input, user) {
-  const trusted = Boolean(user && user.emailVerified !== false && user.email === input.email);
-  if (trusted) return false;
-  if (!input.emailCode) throw new AppError(400, 'Enter the code we email you to confirm your order.', 'EMAIL_CODE_REQUIRED');
-  await checkCode(input.email, 'order', input.emailCode, { consume: false });
-  return true;
+export async function claimGuestOrders(user) {
+  if (!user?.email || !user.isEmailVerified?.()) return 0;
+  const { modifiedCount } = await Order.updateMany({ email: user.email, user: null }, { $set: { user: user._id } });
+  return modifiedCount;
 }
 
+/** Signed-in customers get the order linked to their account; guests order with just their email, no code. */
 export async function placeOrder(input, { user } = {}) {
-  const usedCode = await confirmOrderEmail(input, user);
   const { items, colorTracked } = await priceItems(input.items);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shippingFee = calculateShippingFee(subtotal, input.governorate, await getShippingRates());
@@ -153,9 +150,6 @@ export async function placeOrder(input, { user } = {}) {
     await restoreStock(reserved);
     throw err;
   }
-
-  // The code is spent only once the order really exists (a sold-out item must not burn it).
-  if (usedCode) await consumeCode(input.email, 'order');
 
   // Fire-and-forget: the customer should not wait for the email provider.
   sendEmail({ to: order.email, ...renderOrderConfirmation(order, { cancelMinutes: CANCEL_WINDOW_MS / 60000 }) });

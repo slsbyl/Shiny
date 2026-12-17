@@ -6,8 +6,6 @@ import { createApp } from '../createApp.js';
 import User from '../models/userModel.js';
 import Product from '../models/productModel.js';
 import { signToken } from '../services/tokenService.js';
-import EmailCode from '../models/emailCodeModel.js';
-import { sendCode } from '../services/emailCodeService.js';
 import { clearProductCache } from '../services/productCache.js';
 import { devOutbox } from '../services/emailService.js';
 
@@ -54,11 +52,4 @@ export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 export function lastCode(email) {
   const message = [...devOutbox].reverse().find((entry) => entry.to === email && entry.meta?.code);
   return message?.meta.code;
-}
-
-/** A fresh checkout code for `email`, skipping the one-minute resend wait. */
-export async function orderCode(email = 'sara@test.local') {
-  await EmailCode.deleteMany({ email, purpose: 'order' });
-  await sendCode(email, 'order', 'Test');
-  return lastCode(email);
 }

@@ -3,7 +3,7 @@ import Product from '../models/productModel.js';
 import { ORDER_STATUSES } from '../models/orderModel.js';
 import Settings from '../models/settingsModel.js';
 import { devOutbox, orderItemImageUrl, renderOrderCancelled, renderOrderConfirmation } from '../services/emailService.js';
-import { api, bearer, createOwner, createProduct, orderCode, useDatabase } from './helpers.js';
+import { api, bearer, createOwner, createProduct, createUser, useDatabase } from './helpers.js';
 
 useDatabase();
 
@@ -17,7 +17,7 @@ const customer = {
 const order = async (items, extra = {}) =>
   api()
     .post('/api/v1/orders')
-    .send({ ...customer, items, ...extra, emailCode: extra.emailCode ?? (await orderCode(customer.email)) });
+    .send({ ...customer, items, ...extra });
 
 describe('placing an order', () => {
   it('charges catalogue prices, ignoring prices sent by the browser', async () => {
@@ -74,9 +74,7 @@ describe('placing an order', () => {
   it('never sells the same last piece twice under concurrent checkouts', async () => {
     const product = await createProduct({ stock: 1 });
     const line = [{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }];
-    // One code for all five (asking for five at once would replace each other's codes).
-    const emailCode = await orderCode(customer.email);
-    const results = await Promise.all(Array.from({ length: 5 }, () => order(line, { emailCode })));
+    const results = await Promise.all(Array.from({ length: 5 }, () => order(line)));
     expect(results.filter((r) => r.status === 201)).toHaveLength(1);
     expect((await Product.findById(product._id)).stock).toBe(0);
   });
@@ -255,6 +253,30 @@ describe('order emails', () => {
     const mail = lastEmail(customer.email, 'تم إلغاء طلبك');
     expect(mail.html).toContain('فريق Shiny لغى طلبك');
     expect(mail.html).toContain('Wrap Top');
+  });
+
+  it('invites a guest to create an account instead of tracking the order', async () => {
+    const product = await createProduct();
+    await order([{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }]);
+    const mail = lastEmail(customer.email, 'تم تأكيد طلبك');
+    expect(mail.html).toContain('/signup');
+    expect(mail.html).toContain('اعملي حساب');
+    expect(mail.html).not.toContain('تابعي طلبك');
+    expect(mail.html).not.toContain('/account');
+  });
+
+  it('sends a customer with an account back to the shop', async () => {
+    const product = await createProduct();
+    const { token } = await createUser({ email: customer.email, emailVerified: true });
+    const res = await api()
+      .post('/api/v1/orders')
+      .set(bearer(token))
+      .send({ ...customer, items: [{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }] });
+    expect(res.status).toBe(201);
+    const mail = lastEmail(customer.email, 'تم تأكيد طلبك');
+    expect(mail.html).toContain('كمّلي تسوقك');
+    expect(mail.html).not.toContain('/signup');
+    expect(mail.html).not.toContain('تابعي طلبك');
   });
 
   it('uses no pink backgrounds', () => {

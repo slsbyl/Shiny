@@ -1,8 +1,7 @@
 import Order from '../models/orderModel.js';
 import { AppError, asyncHandler } from '../utils/AppError.js';
 import { STAFF_ROLES } from '../models/userModel.js';
-import { cancelOrder as cancelOrderService, deleteOrder as deleteOrderService, placeOrder, updateOrderStatus } from '../services/orderService.js';
-import { sendCode } from '../services/emailCodeService.js';
+import { cancelOrder as cancelOrderService, claimGuestOrders, deleteOrder as deleteOrderService, placeOrder, updateOrderStatus } from '../services/orderService.js';
 
 /** The dashboard shows the newest orders; older ones still count in analytics. */
 const MAX_DASHBOARD_ORDERS = 1000;
@@ -12,8 +11,9 @@ export const getAllOrders = asyncHandler(async (req, res) => {
   res.json({ status: 'success', data: { orders } });
 });
 
-/** The signed-in customer's own orders, newest first. */
+/** The signed-in customer's own orders, newest first, including ones placed as a guest with the same email. */
 export const getMyOrders = asyncHandler(async (req, res) => {
+  await claimGuestOrders(req.user);
   const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(100);
   res.json({ status: 'success', data: { orders } });
 });
@@ -21,13 +21,6 @@ export const getMyOrders = asyncHandler(async (req, res) => {
 export const createOrder = asyncHandler(async (req, res) => {
   const { order, cancelToken } = await placeOrder(req.validated.body, { user: req.user });
   res.status(201).json({ status: 'success', data: { order, orderId: order._id, cancelToken } });
-});
-
-/** Emails the 6-digit code that confirms a checkout. */
-export const sendOrderCode = asyncHandler(async (req, res) => {
-  const { email, name } = req.validated.body;
-  await sendCode(email, 'order', name);
-  res.json({ status: 'success', message: 'We sent a 6-digit code to your email.' });
 });
 
 export const cancelOrder = asyncHandler(async (req, res) => {

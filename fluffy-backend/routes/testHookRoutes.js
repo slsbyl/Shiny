@@ -5,7 +5,7 @@ import { AppError } from '../utils/AppError.js';
 /**
  * Local-demo helpers for automated tests (mounted only when config.testHooks is on, never in production).
  * GET /outbox?to=<email> answers with the newest email "sent" to that address: its subject, the
- * 6-digit code if it has one, and the password-reset token if it is a reset email.
+ * 6-digit code if it has one, the password-reset token if it is a reset email, and its button labels.
  */
 const router = express.Router();
 
@@ -24,6 +24,7 @@ router.get('/outbox', (req, res) => {
       code: mail.meta?.code ?? null,
       resetToken,
       unsubscribe: unsubscribe ? { u: unsubscribe[1], t: unsubscribe[2] } : null,
+      buttons: [...(mail.html || '').matchAll(/<a href="[^"]*" style="display:inline-block; padding:14px 34px;[^"]*">([^<]+)<\/a>/g)].map((m) => m[1]),
       at: mail.at,
     },
   });

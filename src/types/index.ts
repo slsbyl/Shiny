@@ -96,8 +96,6 @@ export interface CheckoutInput {
   addressDetails: AddressDetails;
   governorate: string;
   items: { productId: string; size?: string; color?: string; quantity: number }[];
-  /** The 6-digit code emailed to confirm the order (not needed for confirmed accounts using their own email). */
-  emailCode?: string;
 }
 
 export interface PlacedOrder {

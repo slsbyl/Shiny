@@ -146,10 +146,9 @@ const statusPill = (text) =>
 
 const CODE_PURPOSE = {
   signup: { subject: 'كود تفعيل حسابك في Shiny', heading: 'أهلاً بيكي في Shiny', line: 'استخدمي الكود ده لتفعيل حسابك:' },
-  order: { subject: 'كود تأكيد طلبك من Shiny', heading: 'خطوة أخيرة لتأكيد طلبك', line: 'استخدمي الكود ده لتأكيد طلبك:' },
 };
 
-/** A one-time code (sign-up or order confirmation). */
+/** The one-time sign-up code. */
 export function renderVerificationCode({ name, code, purpose, minutes }) {
   const copy = CODE_PURPOSE[purpose];
   const digits = String(code)
@@ -190,11 +189,22 @@ export function renderOrderConfirmation(order, { cancelMinutes = 60 } = {}) {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px;"><tr>
           ${infoBox('التوصيل إلى', `${escapeHtml(order.address || '')}<br><span style="font-weight:normal;">${escapeHtml(order.governorate || '')}</span>`)}
         </tr></table>
-        ${button(`${config.frontendUrl}/account`, 'تابعي طلبك')}
+        ${orderAction(order)}
         ${note(`غيرتي رأيك؟ تقدري تلغي الطلب خلال ${cancelMinutes} دقيقة من زرار «Cancel order» في صفحة السلة، على نفس الجهاز اللي طلبتي منه، وهيوصلك إيميل بالإلغاء.`)}`,
     }),
     text: `تم تأكيد طلبك #${orderNumber(order)}\n${itemsText(order)}\nالإجمالي: ${money(order.totalAmount)} (كاش عند الاستلام)`,
   };
+}
+
+/**
+ * The order emails have no tracking page to send a guest to (a guest has no password), so:
+ * a guest is invited to create an account with the same email, where this order will be waiting;
+ * a customer with an account is sent back to the shop.
+ */
+function orderAction(order) {
+  if (order.user) return button(config.frontendUrl, 'كمّلي تسوقك');
+  return `${button(`${config.frontendUrl}/signup`, 'اعملي حساب')}
+        ${note('اعملي حساب بنفس الإيميل ده، وهتلاقي الطلب ده وكل طلباتك في حسابك.')}`;
 }
 
 /** Sent when an order is cancelled, by the customer or by the shop. */
@@ -238,7 +248,7 @@ export function renderOrderStatus(order, statusLabel) {
         ${STATUS_LINES[statusLabel] ? paragraph(STATUS_LINES[statusLabel]) : ''}
         ${itemsTable(order.items)}
         ${totalsTable(order)}
-        ${button(`${config.frontendUrl}/account`, 'عرض طلباتي')}`,
+        ${orderAction(order)}`,
     }),
   };
 }

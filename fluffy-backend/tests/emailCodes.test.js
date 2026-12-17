@@ -4,7 +4,7 @@ import Order from '../models/orderModel.js';
 import User from '../models/userModel.js';
 import { announceNewProduct } from '../services/announcementService.js';
 import { devOutbox, renderVerificationCode } from '../services/emailService.js';
-import { api, bearer, createOwner, createProduct, createUser, lastCode, orderCode, useDatabase } from './helpers.js';
+import { api, bearer, createOwner, createProduct, createUser, lastCode, useDatabase } from './helpers.js';
 
 useDatabase();
 
@@ -87,33 +87,51 @@ describe('sign-up code', () => {
   });
 });
 
-describe('order code', () => {
-  it('needs the emailed code from guests, and spends it only when the order is placed', async () => {
+describe('guest checkout', () => {
+  it('places a guest order with just the email, no code, and emails the confirmation', async () => {
     const product = await createProduct({ stock: 1 });
-    const missing = await api().post('/api/v1/orders').send(checkout(product));
-    expect(missing.status).toBe(400);
-    expect(missing.body.code).toBe('EMAIL_CODE_REQUIRED');
-
-    expect((await api().post('/api/v1/orders/email-code').send({ email: 'mona@test.local', name: 'Mona' })).status).toBe(200);
-    const code = lastCode('mona@test.local');
-    expect((await api().post('/api/v1/orders').send(checkout(product, { emailCode: '999999' === code ? '888888' : '999999' }))).body.code).toBe('CODE_INVALID');
-
-    const placed = await api().post('/api/v1/orders').send(checkout(product, { emailCode: code }));
+    devOutbox.length = 0;
+    const placed = await api().post('/api/v1/orders').send(checkout(product));
     expect(placed.status).toBe(201);
-    expect((await api().post('/api/v1/orders').send(checkout(product, { emailCode: code }))).status).toBe(400);
+    expect(placed.body.data.order.user).toBeUndefined();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(devOutbox.map((m) => m.subject)).toEqual([expect.stringContaining('تم تأكيد طلبك')]);
   });
 
-  it('does not ask a signed-in customer with a confirmed account ordering to their own email', async () => {
+  it('no longer has an order-code endpoint', async () => {
+    expect((await api().post('/api/v1/orders/email-code').send({ email: 'mona@test.local' })).status).toBe(404);
+  });
+
+  it('gives the guest orders to the account created later with the same email, once it is confirmed', async () => {
+    const product = await createProduct();
+    await api().post('/api/v1/orders').send(checkout(product));
+    await api().post('/api/v1/orders').send(checkout(product, { email: 'someone.else@test.local' }));
+
+    await signup('mona@test.local');
+    const session = await verify('mona@test.local', lastCode('mona@test.local'));
+    const mine = await api().get('/api/v1/orders/mine').set(bearer(session.body.token));
+    expect(mine.body.data.orders).toHaveLength(1);
+    expect(mine.body.data.orders[0].email).toBe('mona@test.local');
+  });
+
+  it('shows orders placed while signed out in an existing account with the same email', async () => {
     const product = await createProduct();
     const { token } = await createUser({ email: 'mona@test.local', emailVerified: true });
-    expect((await api().post('/api/v1/orders').set(bearer(token)).send(checkout(product))).status).toBe(201);
-    // ...but a different email still needs a code.
-    expect((await api().post('/api/v1/orders').set(bearer(token)).send(checkout(product, { email: 'other@test.local' }))).status).toBe(400);
+    await api().post('/api/v1/orders').send(checkout(product));
+    const mine = await api().get('/api/v1/orders/mine').set(bearer(token));
+    expect(mine.body.data.orders).toHaveLength(1);
+  });
+
+  it('keeps guest orders away from an account whose email was never confirmed', async () => {
+    const product = await createProduct();
+    await api().post('/api/v1/orders').send(checkout(product));
+    await signup('mona@test.local');
+    expect((await Order.find().lean()).map((o) => o.user ?? null)).toEqual([null]);
   });
 
   it('stores the detailed address and builds a readable line for the courier', async () => {
     const product = await createProduct();
-    await api().post('/api/v1/orders').send(checkout(product, { emailCode: await orderCode('mona@test.local') }));
+    await api().post('/api/v1/orders').send(checkout(product));
     const order = await Order.findOne().lean();
     expect(order.addressDetails).toMatchObject(details);
     expect(order.address).toBe('26th of July St, Building 12, Floor 3, Apt 5, Zamalek — Landmark: next to the pharmacy');
@@ -121,8 +139,7 @@ describe('order code', () => {
 
   it('requires area, street and building', async () => {
     const product = await createProduct();
-    const code = await orderCode('mona@test.local');
-    const res = await api().post('/api/v1/orders').send(checkout(product, { emailCode: code, addressDetails: { area: 'Zamalek', street: '', building: '' } }));
+    const res = await api().post('/api/v1/orders').send(checkout(product, { addressDetails: { area: 'Zamalek', street: '', building: '' } }));
     expect(res.status).toBe(400);
   });
 });

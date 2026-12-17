@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import Order, { ORDER_STATUSES } from '../models/orderModel.js';
 import Product from '../models/productModel.js';
 import { buildAnalytics } from '../services/analyticsService.js';
-import { api, bearer, createOwner, createProduct, createUser, orderCode, useDatabase } from './helpers.js';
+import { api, bearer, createOwner, createProduct, createUser, useDatabase } from './helpers.js';
 
 useDatabase();
 
@@ -54,7 +54,7 @@ describe('product cost price', () => {
     await api()
       .post('/api/v1/orders')
       .set(bearer(buyer.token))
-      .send({ ...customer, items: [{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }], emailCode: await orderCode(customer.email) });
+      .send({ ...customer, items: [{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }] });
 
     const stored = await Order.findOne().select('+items.unitCost').lean();
     expect(stored.items[0].unitCost).toBe(200);

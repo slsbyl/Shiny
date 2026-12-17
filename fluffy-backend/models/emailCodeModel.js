@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const CODE_PURPOSES = ['signup', 'order'];
+export const CODE_PURPOSES = ['signup'];
 
 /** A one-time code sent by email. Only a hash of the code is stored, and MongoDB deletes it once expired. */
 const emailCodeSchema = new mongoose.Schema(

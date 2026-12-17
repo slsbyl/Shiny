@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { api, bearer, createOwner, createProduct, orderCode, useDatabase } from './helpers.js';
+import { api, bearer, createOwner, createProduct, useDatabase } from './helpers.js';
 import Product from '../models/productModel.js';
 
 useDatabase();
@@ -7,7 +7,7 @@ useDatabase();
 const PINK = '#ECAFB7';
 const BLACK = 'Black';
 const customer = { customerName: 'Sara Ali', email: 'sara@test.local', phone: '01000000000', governorate: 'القاهرة', address: '12 Street' };
-const order = async (items) => api().post('/api/v1/orders').send({ ...customer, items, emailCode: await orderCode(customer.email) });
+const order = async (items) => api().post('/api/v1/orders').send({ ...customer, items });
 const line = (product, color, quantity = 1) => ({ productId: String(product._id), size: 'S', color, quantity });
 
 describe('stock per colour', () => {

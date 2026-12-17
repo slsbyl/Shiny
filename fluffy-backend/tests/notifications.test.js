@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import Notification from '../models/notificationModel.js';
 import { ORDER_STATUSES } from '../models/orderModel.js';
-import { api, bearer, createOwner, createProduct, createUser, orderCode, useDatabase } from './helpers.js';
+import { api, bearer, createOwner, createProduct, createUser, useDatabase } from './helpers.js';
 
 useDatabase();
 
@@ -24,7 +24,6 @@ const checkout = async (token, productId) => {
   return req.send({
     customerName: 'Sara Ali', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة',
     items: [{ productId: String(productId), size: 'S', color: '#ECAFB7', quantity: 1 }],
-    emailCode: await orderCode('sara@test.local'),
   });
 };
 

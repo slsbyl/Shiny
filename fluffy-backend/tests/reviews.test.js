@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { api, bearer, createOwner, createProduct, createUser, orderCode, useDatabase } from './helpers.js';
+import { api, bearer, createOwner, createProduct, createUser, useDatabase } from './helpers.js';
 
 useDatabase();
 
@@ -71,7 +71,6 @@ describe('product reviews', () => {
       .send({
         customerName: 'Sara Ali', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة',
         items: [{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }],
-        emailCode: await orderCode('sara@test.local'),
       });
     const res = await post(product._id, token);
     expect(res.body.data.review.verifiedBuyer).toBe(true);

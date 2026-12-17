@@ -35,11 +35,8 @@ export async function sendCode(email, purpose, name) {
   }
 }
 
-/**
- * Checks a code. A wrong code counts as an attempt; after 5 the code is void and a new one is needed.
- * `consume: false` keeps the code (for example until the order is really placed); call `consumeCode` after.
- */
-export async function checkCode(email, purpose, code, { consume = true } = {}) {
+/** Checks a code and spends it. A wrong code counts as an attempt; after 5 the code is void and a new one is needed. */
+export async function checkCode(email, purpose, code) {
   const record = await EmailCode.findOne({ email, purpose });
   if (!record || record.expiresAt.getTime() < Date.now()) {
     throw new AppError(400, 'This code has expired. Ask for a new one.', 'CODE_EXPIRED');
@@ -56,7 +53,5 @@ export async function checkCode(email, purpose, code, { consume = true } = {}) {
     const left = MAX_ATTEMPTS - record.attempts;
     throw new AppError(400, left ? `That code isn't right. ${left} attempt(s) left.` : 'Too many wrong codes. Ask for a new one.', left ? 'CODE_INVALID' : 'CODE_EXPIRED');
   }
-  if (consume) await record.deleteOne();
+  await record.deleteOne();
 }
-
-export const consumeCode = (email, purpose) => EmailCode.deleteOne({ email, purpose });

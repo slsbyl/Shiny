@@ -4,9 +4,6 @@ import type { CheckoutInput, Order, PlacedOrder } from "@/types";
 export const ordersApi = {
   /** Prices, totals and shipping are calculated by the server; only ids and quantities are sent. */
   place: async (input: CheckoutInput) => unwrap<PlacedOrder>(await api.post("/orders", input)),
-  /** Emails the 6-digit code that confirms a checkout. */
-  sendEmailCode: async (email: string, name?: string) =>
-    (await api.post<{ message: string }>("/orders/email-code", { email, name })).data.message,
   cancel: async (id: string, cancelToken?: string) =>
     unwrap<{ order: Order }>(await api.post(`/orders/${encodeURIComponent(id)}/cancel`, cancelToken ? { cancelToken } : {})).order,
 

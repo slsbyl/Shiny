@@ -7,6 +7,7 @@ import { AppError, asyncHandler } from '../utils/AppError.js';
 import { signToken } from '../services/tokenService.js';
 import { renderPasswordReset, sendEmail } from '../services/emailService.js';
 import { checkCode, sendCode } from '../services/emailCodeService.js';
+import { claimGuestOrders } from '../services/orderService.js';
 
 const sendSession = (res, statusCode, user) => {
   res.status(statusCode).json({
@@ -59,6 +60,8 @@ export const verifyEmail = asyncHandler(async (req, res) => {
   await checkCode(email, 'signup', code);
   user.emailVerified = true;
   await user.save({ validateBeforeSave: false });
+  // Orders placed as a guest with this email now belong to the account.
+  await claimGuestOrders(user);
   sendSession(res, 200, user);
 });
 

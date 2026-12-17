@@ -149,8 +149,6 @@ export const createOrderSchema = z.object({
   addressDetails: addressDetailsSchema.optional(),
   address: text(500).optional(),
   governorate,
-  /** The code emailed by POST /orders/email-code. Not needed when signed in with a confirmed account and the same email. */
-  emailCode: emailCode.optional(),
   items: z
     .array(
       z.object({
@@ -163,8 +161,6 @@ export const createOrderSchema = z.object({
     .min(1)
     .max(50),
 }).refine((order) => order.addressDetails || order.address, { message: 'Please enter the delivery address.', path: ['addressDetails'] });
-
-export const orderEmailCodeSchema = z.object({ email, name: optionalText(100) });
 
 export const cancelOrderSchema = z.object({ cancelToken: z.string().regex(/^[a-f0-9]{48}$/).optional() });
 
