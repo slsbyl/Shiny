@@ -76,7 +76,17 @@ export const config = Object.freeze({
     ]),
   ],
   trustProxy: env.TRUST_PROXY !== undefined ? Number(env.TRUST_PROXY) : isProduction ? 1 : 0,
-  /** Brevo (free: 300 emails a day, any recipient, no domain needed) is used first; Resend is the fallback. */
+  /**
+   * EmailJS sends through the shop's own Gmail over HTTPS (free: 200 emails a month, no domain, works on
+   * Render's free plan, which blocks SMTP). When it is set up it is used first; then Brevo, then Resend.
+   */
+  emailJs: {
+    serviceId: env.EMAILJS_SERVICE_ID || '',
+    templateId: env.EMAILJS_TEMPLATE_ID || '',
+    publicKey: env.EMAILJS_PUBLIC_KEY || '',
+    privateKey: env.EMAILJS_PRIVATE_KEY || '',
+  },
+  /** Brevo (free: 300 emails a day, any recipient, no domain needed); Resend is the fallback. */
   brevoApiKey: env.BREVO_API_KEY || '',
   resendApiKey: env.RESEND_API_KEY || '',
   emailFrom: env.EMAIL_FROM || 'Shiny <onboarding@resend.dev>',

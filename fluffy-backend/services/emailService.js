@@ -307,12 +307,39 @@ async function sendWithBrevo({ to, subject, html, text, headers }) {
   }
 }
 
+const emailJsReady = () => Object.values(config.emailJs).every(Boolean);
+
+/**
+ * EmailJS: the template in the EmailJS dashboard uses {{to_email}} as "To", {{subject}} as the subject,
+ * {{from_name}} as the sender name and {{{html}}} (three braces: no escaping) as the whole body.
+ */
+async function sendWithEmailJs({ to, subject, html, text }) {
+  const { serviceId, templateId, publicKey, privateKey } = config.emailJs;
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      service_id: serviceId,
+      template_id: templateId,
+      user_id: publicKey,
+      accessToken: privateKey,
+      template_params: { to_email: to, subject, html, text: text || '', from_name: parseSender(config.emailFrom).name },
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) {
+    const error = new Error(`EmailJS answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
+    error.status = response.status;
+    throw error;
+  }
+}
+
 async function sendWithResend({ to, subject, html, text, headers }) {
   const { error } = await new Resend(config.resendApiKey).emails.send({ from: config.emailFrom, to, subject, html, text, headers });
   if (error) throw new Error(error.message);
 }
 
-export const emailConfigured = () => Boolean(config.brevoApiKey || config.resendApiKey);
+export const emailConfigured = () => Boolean(emailJsReady() || config.brevoApiKey || config.resendApiKey);
 
 /**
  * Sends one email over HTTPS (works on hosts that block SMTP ports). Never throws: returns true when
@@ -330,8 +357,12 @@ export async function sendEmail({ to, subject, html, text, headers, meta }) {
     return true;
   }
   try {
-    if (config.brevoApiKey) await sendWithBrevo({ to, subject, html, text, headers });
+    const provider = emailJsReady() ? 'EmailJS' : config.brevoApiKey ? 'Brevo' : 'Resend';
+    if (provider === 'EmailJS') await sendWithEmailJs({ to, subject, html, text });
+    else if (provider === 'Brevo') await sendWithBrevo({ to, subject, html, text, headers });
     else await sendWithResend({ to, subject, html, text, headers });
+    // No address in the log: it only confirms that the provider accepted the email.
+    console.info(`[email] Sent "${subject}" via ${provider}.`);
     return true;
   } catch (err) {
     console.error(`[email] Failed to send "${subject}":`, err.message);
