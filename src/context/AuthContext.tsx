@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { registerSessionHooks } from "@/lib/api";
 import { authApi, type Session } from "@/api/auth";
 import { isObject, LEGACY_KEYS, readJson, removeKey, STORAGE_KEYS, writeJson } from "@/lib/storage";
@@ -35,15 +36,26 @@ const clearLegacyKeys = () => LEGACY_KEYS.forEach(removeKey);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(() => readJson(STORAGE_KEYS.session, isSession));
   const [isRestoring, setIsRestoring] = useState(() => session !== null);
+  const queryClient = useQueryClient();
 
   // Refs let the HTTP interceptors read the latest token without re-registering.
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
+  /**
+   * Notifications, "My orders", the profile and every other answer loaded for one account belong to it alone:
+   * when someone signs out or another account signs in on this device, all of it is dropped and loaded again.
+   */
+  const forgetLoadedData = useCallback(() => {
+    queryClient.cancelQueries();
+    queryClient.clear();
+  }, [queryClient]);
+
   const signOut = useCallback(() => {
     removeKey(STORAGE_KEYS.session);
+    if (sessionRef.current) forgetLoadedData();
     setSession(null);
-  }, []);
+  }, [forgetLoadedData]);
 
   // Registered during render (not in an effect) because children's effects run first and
   // may already be issuing authenticated requests.
@@ -51,10 +63,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(clearLegacyKeys, []);
 
-  const signIn = useCallback((next: Session) => {
-    writeJson(STORAGE_KEYS.session, next);
-    setSession(next);
-  }, []);
+  const signIn = useCallback(
+    (next: Session) => {
+      writeJson(STORAGE_KEYS.session, next);
+      if (sessionRef.current?.user._id !== next.user._id) forgetLoadedData();
+      setSession(next);
+    },
+    [forgetLoadedData],
+  );
 
   const refreshUser = useCallback(async () => {
     const current = sessionRef.current;
@@ -94,6 +110,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [session, isRestoring, signIn, signOut, refreshUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+/**
+ * Mounts its children again whenever the signed-in account changes, so no screen keeps
+ * the previous account's state (bag, wishlist, checkout form, profile form).
+ */
+export const AccountScope = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth();
+  return <Fragment key={user?._id ?? "guest"}>{children}</Fragment>;
 };
 
 // eslint-disable-next-line react-refresh/only-export-components

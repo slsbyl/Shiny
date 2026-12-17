@@ -41,5 +41,11 @@ export const STORAGE_KEYS = {
   lastOrder: "shiny.lastOrder",
 } as const;
 
+/**
+ * The storage key for one account's copy of something (bag, wishlist, last order).
+ * Each account on a shared device keeps its own; a visitor who is not signed in uses the plain key.
+ */
+export const accountKey = (base: string, accountId: string | null | undefined) => (accountId ? `${base}:${accountId}` : base);
+
 /** Keys written by earlier builds (Fluffy, and the retired factory portal). They are cleared on startup. */
 export const LEGACY_KEYS = ["token", "role", "user", "factory_client", "cart", "shiny.factorySession"];

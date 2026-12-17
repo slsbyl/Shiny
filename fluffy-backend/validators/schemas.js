@@ -101,20 +101,50 @@ export const updateProductSchema = z.object(productFields).partial();
 export const productQuerySchema = z.object({ category: z.string().trim().max(60).optional() });
 
 // ---------- Orders ----------
+// Checkout rules. The website's checkout form (src/lib/checkoutRules.ts) applies the same ones before it sends anything.
+
+/** Eastern Arabic digits (٠١٢ / ۰۱۲) typed on Arabic keyboards become 0-9, so "٠١٠٠..." is a valid phone. */
+export const toLatinDigits = (value) =>
+  typeof value === 'string' ? value.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 0xf)) : value;
+const digitsFirst = (schema) => z.preprocess((value) => (typeof value === 'string' ? toLatinDigits(value).trim() : value), schema);
+
+/** Egyptian mobile: 010, 011, 012 or 015 then 8 digits; +20 / 0020 in front is fine. Stored as 01XXXXXXXXX. */
+const EGYPT_MOBILE = /^(?:(?:\+20|0020)1[0125]\d{8}|01[0125]\d{8})$/;
+export const egyptMobile = z
+  .preprocess(
+    (value) => (typeof value === 'string' ? toLatinDigits(value).replace(/[\s().-]/g, '') : value),
+    z.string().regex(EGYPT_MOBILE, 'must be an Egyptian mobile number: 11 digits starting with 010, 011, 012 or 015'),
+  )
+  .transform((value) => `0${value.slice(-10)}`);
+
+/** First and last name at least: two words of 2+ letters each; letters, spaces, apostrophes, dots and hyphens only. */
+const personName = z
+  .string()
+  .trim()
+  .max(100)
+  .transform((value) => value.replace(/\s+/g, ' '))
+  .refine((value) => /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(value), 'must contain letters only')
+  .refine((value) => value.split(' ').filter((word) => (word.match(/\p{L}/gu) ?? []).length >= 2).length >= 2, 'must be your first and last name');
+
+/** A house number: 1-99999 with no leading zero, optionally one letter after it (12A, 12أ). */
+const houseNumber = (max) => digitsFirst(z.string().max(max).regex(/^[1-9]\d{0,4}[A-Za-zء-ي]?$/, 'must be a number, like 12 or 12A'));
+/** Floor: 0-99 (0 = ground) or the word ground / أرضي. */
+const FLOOR = /^(?:[1-9]?\d|g|ground|أرضي|ارضي)$/i;
+
 export const addressDetailsSchema = z.object({
-  area: text(100),
-  street: text(150),
-  building: text(30),
-  floor: optionalText(20),
-  apartment: optionalText(20),
+  area: text(100).refine((value) => (value.match(/\p{L}/gu) ?? []).length >= 2, 'must name the city or area'),
+  street: text(150).refine((value) => /[\p{L}\d٠-٩]/u.test(value), 'must be a street name or number'),
+  building: houseNumber(30),
+  floor: digitsFirst(z.string().max(20).refine((value) => value === '' || FLOOR.test(value), 'must be a number from 0 (ground) to 99')).optional(),
+  apartment: digitsFirst(z.string().max(20).refine((value) => value === '' || /^[1-9]\d{0,3}[A-Za-zء-ي]?$/.test(value), 'must be a number, like 5 or 5B')).optional(),
   landmark: optionalText(150),
   notes: optionalText(300),
 });
 
 export const createOrderSchema = z.object({
-  customerName: text(100),
+  customerName: personName,
   email,
-  phone,
+  phone: egyptMobile,
   /** Either the detailed address (the website sends this) or a single line (older clients). */
   addressDetails: addressDetailsSchema.optional(),
   address: text(500).optional(),

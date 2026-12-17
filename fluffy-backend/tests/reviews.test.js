@@ -69,7 +69,7 @@ describe('product reviews', () => {
       .post('/api/v1/orders')
       .set(bearer(token))
       .send({
-        customerName: 'Sara', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة',
+        customerName: 'Sara Ali', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة',
         items: [{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 1 }],
         emailCode: await orderCode('sara@test.local'),
       });

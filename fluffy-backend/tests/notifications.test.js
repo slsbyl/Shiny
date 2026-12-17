@@ -22,7 +22,7 @@ const checkout = async (token, productId) => {
   const req = api().post('/api/v1/orders');
   if (token) req.set(bearer(token));
   return req.send({
-    customerName: 'Sara', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة',
+    customerName: 'Sara Ali', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة',
     items: [{ productId: String(productId), size: 'S', color: '#ECAFB7', quantity: 1 }],
     emailCode: await orderCode('sara@test.local'),
   });

@@ -6,7 +6,7 @@ import { api, bearer, createOwner, createProduct, createUser, orderCode, useData
 
 useDatabase();
 
-const customer = { customerName: 'Sara', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة' };
+const customer = { customerName: 'Sara Ali', email: 'sara@test.local', phone: '+20 111 222 3333', address: '12 Nile Street', governorate: 'القاهرة' };
 const DAY = 86_400_000;
 
 function order(product, { quantity = 1, daysAgo = 1, status = ORDER_STATUSES.delivered, unitCost, shippingFee = 60 } = {}) {

@@ -106,6 +106,52 @@ describe('placing an order', () => {
   });
 });
 
+describe('checking the delivery details (EP and BVA)', () => {
+  const withDetails = async (change = {}, address = {}) => {
+    const product = await createProduct();
+    return order([{ productId: String(product._id), size: 'M', color: '#ECAFB7', quantity: 1 }], {
+      ...change,
+      addressDetails: { area: 'Nasr City', street: 'Makram Ebeid', building: '12', ...address },
+    });
+  };
+
+  it.each(['01012345678', '01512345678', '+201112223333', '0020 122 333 4444', '٠١٠١٢٣٤٥٦٧٨'])('accepts the mobile %s and stores it as 01XXXXXXXXX', async (phone) => {
+    const res = await withDetails({ phone });
+    expect(res.status).toBe(201);
+    expect(res.body.data.order.phone).toMatch(/^01[0125]\d{8}$/);
+  });
+
+  it.each([
+    ['0101234567', '10 digits'],
+    ['010123456789', '12 digits'],
+    ['01312345678', 'no such network'],
+    ['0223456789', 'landline'],
+    ['01abc345678', 'letters'],
+  ])('refuses the mobile %s (%s)', async (phone) => {
+    const res = await withDetails({ phone });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('phone');
+  });
+
+  it.each(['Sara', 'Sara 2', 'S A'])('refuses the name "%s"', async (customerName) => {
+    const res = await withDetails({ customerName });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('customerName');
+  });
+
+  it.each(['1', '12A', '99999'])('accepts building %s', async (building) => expect((await withDetails({}, { building })).status).toBe(201));
+  it.each(['0', '012', '100000', 'abc'])('refuses building %s', async (building) => {
+    const res = await withDetails({}, { building });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('building');
+  });
+
+  it.each(['0', '99', 'أرضي'])('accepts floor %s', async (floor) => expect((await withDetails({}, { floor })).status).toBe(201));
+  it.each(['100', '-1', 'top'])('refuses floor %s', async (floor) => expect((await withDetails({}, { floor })).status).toBe(400));
+  it.each(['0', '10000'])('refuses apartment %s', async (apartment) => expect((await withDetails({}, { apartment })).status).toBe(400));
+  it('refuses a street made of symbols only', async () => expect((await withDetails({}, { street: '---' })).status).toBe(400));
+});
+
 describe('cancelling an order', () => {
   async function placed() {
     const product = await createProduct({ stock: 3 });

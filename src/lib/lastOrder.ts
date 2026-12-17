@@ -1,6 +1,6 @@
-import { isObject, readJson, removeKey, STORAGE_KEYS, writeJson } from "@/lib/storage";
+import { accountKey, isObject, readJson, removeKey, STORAGE_KEYS, writeJson } from "@/lib/storage";
 
-/** The most recent order placed from this browser, kept so it can be cancelled within the window. */
+/** The most recent order placed from this browser by this account (or by a guest), kept so it can be cancelled within the window. */
 export interface LastOrder {
   id: string;
   cancelToken: string;
@@ -18,14 +18,16 @@ const isLastOrder = (value: unknown): value is LastOrder =>
   typeof value.total === "number" &&
   typeof value.placedAt === "number";
 
-export const readLastOrder = (): LastOrder | null => {
-  const order = readJson(STORAGE_KEYS.lastOrder, isLastOrder);
+const keyFor = (accountId?: string | null) => accountKey(STORAGE_KEYS.lastOrder, accountId);
+
+export const readLastOrder = (accountId?: string | null): LastOrder | null => {
+  const order = readJson(keyFor(accountId), isLastOrder);
   if (order && Date.now() - order.placedAt > CANCEL_WINDOW_MS) {
-    removeKey(STORAGE_KEYS.lastOrder);
+    removeKey(keyFor(accountId));
     return null;
   }
   return order;
 };
 
-export const saveLastOrder = (order: LastOrder) => writeJson(STORAGE_KEYS.lastOrder, order);
-export const clearLastOrder = () => removeKey(STORAGE_KEYS.lastOrder);
+export const saveLastOrder = (order: LastOrder, accountId?: string | null) => writeJson(keyFor(accountId), order);
+export const clearLastOrder = (accountId?: string | null) => removeKey(keyFor(accountId));

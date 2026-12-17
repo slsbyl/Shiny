@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { isObject, readJson, STORAGE_KEYS, writeJson } from "@/lib/storage";
+import { accountKey, isObject, readJson, removeKey, STORAGE_KEYS, writeJson } from "@/lib/storage";
+import { useAuth } from "@/context/AuthContext";
 
 /**
  * The cart lives in the browser. Prices stored here are for display only: the server
@@ -52,12 +53,33 @@ const clampQuantity = (quantity: number, stock?: number) => {
   return Math.max(0, Math.min(Math.floor(quantity), cap));
 };
 
+/**
+ * The bag of whoever is signed in on this device (each account keeps its own), or of the visitor.
+ * Pieces a visitor added before signing in move into that account's bag, so they are not lost on the way to checkout.
+ * The provider is mounted again whenever the account changes (see AccountScope), so this runs once per account.
+ */
+function loadBag(accountId: string | null): CartItem[] {
+  const own = readJson(accountKey(STORAGE_KEYS.cart, accountId), isCartItems) ?? [];
+  if (!accountId) return own;
+  const guest = readJson(STORAGE_KEYS.cart, isCartItems) ?? [];
+  if (!guest.length) return own;
+  removeKey(STORAGE_KEYS.cart);
+  const merged = [...own];
+  for (const line of guest) {
+    const index = merged.findIndex((existing) => sameLine(existing, line));
+    if (index === -1) merged.push(line);
+    else merged[index] = { ...merged[index], quantity: clampQuantity(merged[index].quantity + line.quantity, line.stock) };
+  }
+  return merged;
+}
+
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [items, setItems] = useState<CartItem[]>(() => readJson(STORAGE_KEYS.cart, isCartItems) ?? []);
+  const accountId = useAuth().user?._id ?? null;
+  const [items, setItems] = useState<CartItem[]>(() => loadBag(accountId));
 
   useEffect(() => {
-    writeJson(STORAGE_KEYS.cart, items);
-  }, [items]);
+    writeJson(accountKey(STORAGE_KEYS.cart, accountId), items);
+  }, [items, accountId]);
 
   const addItem = useCallback((incoming: CartItem) => {
     setItems((current) => {

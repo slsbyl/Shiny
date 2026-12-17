@@ -15,7 +15,7 @@ const login = (email) => api().post('/api/v1/users/login').send({ email, passwor
 
 const details = { area: 'Zamalek', street: '26th of July St', building: '12', floor: '3', apartment: '5', landmark: 'next to the pharmacy' };
 const checkout = (product, extra = {}) => ({
-  customerName: 'Mona',
+  customerName: 'Mona Hassan',
   email: 'mona@test.local',
   phone: '+20 111 222 3333',
   governorate: 'القاهرة',

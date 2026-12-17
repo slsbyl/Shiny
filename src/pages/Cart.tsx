@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, MailCheck, Minus, PartyPopper, Plus, Trash2 } from "lucide-react";
@@ -8,6 +8,7 @@ import StatusMessage from "@/components/shop/StatusMessage";
 import Paw from "@/components/brand/Paw";
 import { ordersApi } from "@/api/orders";
 import { useAuth } from "@/context/AuthContext";
+import { checkoutErrors, normalizePhone, toLatinDigits, type CheckoutFields } from "@/lib/checkoutRules";
 import { useCart } from "@/context/CartContext";
 import { queryKeys, useShippingInfo } from "@/hooks/useCatalog";
 import { useToast } from "@/hooks/use-toast";
@@ -46,12 +47,13 @@ const FreeShippingMeter = ({ subtotal, threshold }: { subtotal: number; threshol
 };
 
 const PlacedOrderPanel = ({ order, onDone }: { order: LastOrder; onDone: () => void }) => {
+  const accountId = useAuth().user?._id ?? null;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const cancel = useMutation({
     mutationFn: () => ordersApi.cancel(order.id, order.cancelToken),
     onSuccess: () => {
-      clearLastOrder();
+      clearLastOrder(accountId);
       queryClient.invalidateQueries({ queryKey: queryKeys.products });
       toast({ title: "Order cancelled", description: "Your order has been cancelled." });
       onDone();
@@ -96,9 +98,10 @@ const Cart = () => {
   const { rates, freeShippingThreshold } = useShippingInfo();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [lastOrder, setLastOrder] = useState<LastOrder | null>(() => readLastOrder());
+  const accountId = user?._id ?? null;
+  const [lastOrder, setLastOrder] = useState<LastOrder | null>(() => readLastOrder(accountId));
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<CheckoutFields>({
     customerName: user?.name ?? "",
     email: user?.email ?? "",
     phone: user?.phone ?? "",
@@ -123,6 +126,31 @@ const Cart = () => {
     if (user) setForm((f) => ({ ...f, customerName: f.customerName || user.name, email: f.email || user.email, phone: f.phone || user.phone || "" }));
   }, [user]);
 
+  // Field checks run on every keystroke; a message shows once the field was left or "Continue" was pressed.
+  const errors = checkoutErrors(form);
+  const [touched, setTouched] = useState<Set<keyof CheckoutFields>>(() => new Set());
+  const [showAllErrors, setShowAllErrors] = useState(false);
+  const fieldRefs = useRef<Partial<Record<keyof CheckoutFields, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>>>({});
+  useEffect(() => {
+    // The browser's own validity carries the same message, so it blocks the form and reads it out to screen readers.
+    for (const [key, el] of Object.entries(fieldRefs.current)) el?.setCustomValidity(errors[key as keyof CheckoutFields] ?? "");
+  });
+  const errorFor = (key: keyof CheckoutFields) => ((showAllErrors || touched.has(key)) && errors[key]) || undefined;
+  const check = (key: keyof CheckoutFields) => ({
+    ref: (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null) => {
+      fieldRefs.current[key] = el;
+    },
+    onBlur: () => setTouched((t) => new Set(t).add(key)),
+    "aria-invalid": Boolean(errorFor(key)),
+    "aria-describedby": errorFor(key) ? `co-${key}-error` : undefined,
+  });
+  const fieldError = (name: keyof CheckoutFields) =>
+    errorFor(name) ? (
+      <p id={`co-${name}-error`} className="mt-1 font-body text-[0.6875rem] text-destructive" data-testid={`co-${name}-error`}>
+        {errorFor(name)}
+      </p>
+    ) : null;
+
   const shippingFee = !form.governorate || subtotal >= freeShippingThreshold ? 0 : (rates[form.governorate] ?? 0);
 
   const placeOrder = useMutation({
@@ -130,14 +158,14 @@ const Cart = () => {
       ordersApi.place({
         customerName: form.customerName.trim(),
         email: form.email.trim(),
-        phone: form.phone.trim(),
+        phone: normalizePhone(form.phone) ?? form.phone.trim(),
         governorate: form.governorate,
         addressDetails: {
           area: form.area.trim(),
           street: form.street.trim(),
-          building: form.building.trim(),
-          floor: form.floor.trim() || undefined,
-          apartment: form.apartment.trim() || undefined,
+          building: toLatinDigits(form.building.trim()),
+          floor: toLatinDigits(form.floor.trim()) || undefined,
+          apartment: toLatinDigits(form.apartment.trim()) || undefined,
           landmark: form.landmark.trim() || undefined,
           notes: form.notes.trim() || undefined,
         },
@@ -146,13 +174,15 @@ const Cart = () => {
       }),
     onSuccess: ({ order, orderId, cancelToken }) => {
       const placed = { id: orderId, cancelToken, total: order.totalAmount, placedAt: Date.now() };
-      saveLastOrder(placed);
+      saveLastOrder(placed, accountId);
       setLastOrder(placed);
       pixel.purchase(items.map((item) => item.productId), order.totalAmount);
       clearCart();
       setShowForm(false);
       setStep("details");
       setCode("");
+      setTouched(new Set());
+      setShowAllErrors(false);
       queryClient.invalidateQueries({ queryKey: queryKeys.products });
       // The order shows up in "My orders" and the bell right away for signed-in customers.
       queryClient.invalidateQueries({ queryKey: ["orders", "mine"] });
@@ -187,6 +217,10 @@ const Cart = () => {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (Object.keys(errors).length) {
+      setShowAllErrors(true);
+      return;
+    }
     if (!form.governorate) {
       toast({ title: "Choose your governorate", description: "We need it to calculate delivery.", variant: "destructive" });
       return;
@@ -207,7 +241,7 @@ const Cart = () => {
       <PageHeading title="Your Bag" subtitle="Almost yours" />
       <section className="mx-auto max-w-[1080px] px-5 py-12 md:px-8">
         {lastOrder && items.length === 0 ? (
-          <PlacedOrderPanel order={lastOrder} onDone={() => setLastOrder(readLastOrder())} />
+          <PlacedOrderPanel order={lastOrder} onDone={() => setLastOrder(readLastOrder(accountId))} />
         ) : items.length === 0 ? (
           <StatusMessage
             title="Your bag is empty"
@@ -366,22 +400,25 @@ const Cart = () => {
                     </div>
                   </motion.form>
                 ) : (
-                  <motion.form onSubmit={submit} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-6 space-y-3.5 overflow-hidden">
+                  <motion.form onSubmit={submit} onInvalidCapture={() => setShowAllErrors(true)} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-6 space-y-3.5 overflow-hidden">
                     <div>
                       <label className="field-label" htmlFor="co-name">Full name</label>
-                      <input id="co-name" className="field" required maxLength={100} autoComplete="name" value={form.customerName} onChange={set("customerName")} />
+                      <input id="co-name" className="field" required maxLength={100} autoComplete="name" placeholder="First and last name" value={form.customerName} onChange={set("customerName")} {...check("customerName")} />
+                      {fieldError("customerName")}
                     </div>
                     <div>
                       <label className="field-label" htmlFor="co-email">Email</label>
-                      <input id="co-email" type="email" className="field" required maxLength={254} autoComplete="email" value={form.email} onChange={set("email")} />
+                      <input id="co-email" type="email" className="field" required maxLength={254} autoComplete="email" dir="ltr" placeholder="name@example.com" value={form.email} onChange={set("email")} {...check("email")} />
+                      {fieldError("email")}
                     </div>
                     <div>
-                      <label className="field-label" htmlFor="co-phone">Phone</label>
-                      <input id="co-phone" type="tel" className="field" required minLength={5} maxLength={30} pattern="[+\d\s\(\)\-]+" autoComplete="tel" dir="ltr" value={form.phone} onChange={set("phone")} />
+                      <label className="field-label" htmlFor="co-phone">Mobile number</label>
+                      <input id="co-phone" type="tel" inputMode="tel" className="field" required maxLength={20} autoComplete="tel" dir="ltr" placeholder="01XXXXXXXXX" value={form.phone} onChange={set("phone")} {...check("phone")} />
+                      {fieldError("phone")}
                     </div>
                     <div>
                       <label className="field-label" htmlFor="co-gov">Governorate</label>
-                      <select id="co-gov" className="field" required value={form.governorate} onChange={set("governorate")}>
+                      <select id="co-gov" className="field" required value={form.governorate} onChange={set("governorate")} {...check("governorate")}>
                         <option value="">Choose…</option>
                         {EGYPT_GOVERNORATES.map((gov) => (
                           <option key={gov} value={gov}>
@@ -389,29 +426,35 @@ const Cart = () => {
                           </option>
                         ))}
                       </select>
+                      {fieldError("governorate")}
                     </div>
                     <fieldset className="space-y-3.5 border-t border-ink/10 pt-3.5">
                       <legend className="eyebrow mb-1 text-[0.6rem] tracking-[0.22em] text-ink/70">Delivery address</legend>
                       <div>
                         <label className="field-label" htmlFor="co-area">City / area</label>
-                        <input id="co-area" className="field" required maxLength={100} autoComplete="address-level2" placeholder="e.g. Nasr City, Zamalek" value={form.area} onChange={set("area")} />
+                        <input id="co-area" className="field" required maxLength={100} autoComplete="address-level2" placeholder="e.g. Nasr City, Zamalek" value={form.area} onChange={set("area")} {...check("area")} />
+                        {fieldError("area")}
                       </div>
                       <div>
                         <label className="field-label" htmlFor="co-street">Street</label>
-                        <input id="co-street" className="field" required maxLength={150} autoComplete="address-line1" placeholder="Street name or number" value={form.street} onChange={set("street")} />
+                        <input id="co-street" className="field" required maxLength={150} autoComplete="address-line1" placeholder="Street name or number" value={form.street} onChange={set("street")} {...check("street")} />
+                        {fieldError("street")}
                       </div>
                       <div className="grid grid-cols-3 gap-2.5">
                         <div>
                           <label className="field-label" htmlFor="co-building">Building</label>
-                          <input id="co-building" className="field" required maxLength={30} placeholder="No." value={form.building} onChange={set("building")} />
+                          <input id="co-building" className="field" required maxLength={6} inputMode="numeric" dir="ltr" placeholder="12" value={form.building} onChange={set("building")} {...check("building")} />
+                          {fieldError("building")}
                         </div>
                         <div>
                           <label className="field-label" htmlFor="co-floor">Floor</label>
-                          <input id="co-floor" className="field" maxLength={20} placeholder="Optional" value={form.floor} onChange={set("floor")} />
+                          <input id="co-floor" className="field" maxLength={6} inputMode="numeric" dir="ltr" placeholder="0 = ground" value={form.floor} onChange={set("floor")} {...check("floor")} />
+                          {fieldError("floor")}
                         </div>
                         <div>
                           <label className="field-label" htmlFor="co-apartment">Apartment</label>
-                          <input id="co-apartment" className="field" maxLength={20} placeholder="Optional" value={form.apartment} onChange={set("apartment")} />
+                          <input id="co-apartment" className="field" maxLength={5} inputMode="numeric" dir="ltr" placeholder="Optional" value={form.apartment} onChange={set("apartment")} {...check("apartment")} />
+                          {fieldError("apartment")}
                         </div>
                       </div>
                       <div>

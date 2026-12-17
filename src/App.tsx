@@ -5,7 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/context/AuthContext";
+import { AccountScope, AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 import StoreLayout from "@/components/layout/StoreLayout";
@@ -41,54 +41,56 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <CartProvider>
-          <WishlistProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <ScrollToTop />
-                <Routes>
-                  <Route element={<StoreLayout />}>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/shop" element={<Shop />} />
-                    <Route path="/best-sellers" element={<BestSellers />} />
-                    <Route path="/product/:id" element={<ProductDetail />} />
-                    <Route path="/cart" element={<Cart />} />
-                    <Route path="/wishlist" element={<Wishlist />} />
-                    <Route path="/virtual-try-on" element={<VirtualTryOn />} />
-                    <Route path="/:slug" element={<InfoPage />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Route>
-                  <Route element={<StoreLayout withShippingBand={false} />}>
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/signup" element={<SignUp />} />
-                    <Route path="/verify-email" element={<VerifyEmail />} />
-                    <Route path="/unsubscribe" element={<Unsubscribe />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password/:token" element={<ResetPassword />} />
-                    <Route
-                      path="/account"
-                      element={
-                        <ProtectedRoute>
-                          <Account />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
-                      path="/owner"
-                      element={
-                        <ProtectedRoute staffOnly>
-                          <OwnerDashboard />
-                        </ProtectedRoute>
-                      }
-                    />
-                  </Route>
-                </Routes>
-              </BrowserRouter>
-            </TooltipProvider>
-          </WishlistProvider>
-        </CartProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <AccountScope>
+              <CartProvider>
+                <WishlistProvider>
+                    <ScrollToTop />
+                    <Routes>
+                      <Route element={<StoreLayout />}>
+                        <Route path="/" element={<Index />} />
+                        <Route path="/shop" element={<Shop />} />
+                        <Route path="/best-sellers" element={<BestSellers />} />
+                        <Route path="/product/:id" element={<ProductDetail />} />
+                        <Route path="/cart" element={<Cart />} />
+                        <Route path="/wishlist" element={<Wishlist />} />
+                        <Route path="/virtual-try-on" element={<VirtualTryOn />} />
+                        <Route path="/:slug" element={<InfoPage />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Route>
+                      <Route element={<StoreLayout withShippingBand={false} />}>
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/signup" element={<SignUp />} />
+                        <Route path="/verify-email" element={<VerifyEmail />} />
+                        <Route path="/unsubscribe" element={<Unsubscribe />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password/:token" element={<ResetPassword />} />
+                        <Route
+                          path="/account"
+                          element={
+                            <ProtectedRoute>
+                              <Account />
+                            </ProtectedRoute>
+                          }
+                        />
+                        <Route
+                          path="/owner"
+                          element={
+                            <ProtectedRoute staffOnly>
+                              <OwnerDashboard />
+                            </ProtectedRoute>
+                          }
+                        />
+                      </Route>
+                    </Routes>
+                </WishlistProvider>
+              </CartProvider>
+            </AccountScope>
+          </BrowserRouter>
+        </TooltipProvider>
       </AuthProvider>
     </MotionConfig>
   </QueryClientProvider>
