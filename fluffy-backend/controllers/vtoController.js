@@ -28,7 +28,8 @@ export const tryOn = asyncHandler(async (req, res) => {
 
   let result;
   try {
-    const client = await Client.connect(TRY_ON_SPACE, config.huggingFaceApiKey ? { hf_token: config.huggingFaceApiKey } : {});
+    // @gradio/client 2.x reads the key from `token` (1.x called it `hf_token`); without it every run counts as anonymous.
+    const client = await Client.connect(TRY_ON_SPACE, config.huggingFaceApiKey ? { token: config.huggingFaceApiKey } : {});
     result = await client.predict('/try_on', {
       person_image: dataUrlToBlob(humanImage),
       garment_image: dataUrlToBlob(productImage),
@@ -41,6 +42,10 @@ export const tryOn = asyncHandler(async (req, res) => {
     });
   } catch (err) {
     console.error('[vto] Try-on service failed:', err.message);
+    // Hugging Face gives each account a daily amount of free GPU time; waiting a minute will not help then.
+    if (/ZeroGPU|GPU quota|runs limit/i.test(err.message || '')) {
+      throw new AppError(503, 'Virtual try-on has reached its limit for now. Please try again later today.', 'VTO_LIMIT');
+    }
     throw new AppError(502, 'The try-on service is busy right now. Please try again in a minute.');
   }
 
