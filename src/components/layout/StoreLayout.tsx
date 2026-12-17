@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ShippingBand from "@/components/layout/ShippingBand";
@@ -21,11 +20,11 @@ const StoreLayout = ({ withShippingBand = true }: { withShippingBand?: boolean }
       <Header />
       <main id="main" className="flex-1">
         <Suspense fallback={<PageLoader />}>
-          <AnimatePresence mode="wait" initial={false}>
-            <PageTransition key={location.pathname}>
-              <Outlet />
-            </PageTransition>
-          </AnimatePresence>
+          {/* No fade-out: while a page faded out it already showed the next page, so two copies existed
+              for a moment and anything typed into the leaving one was lost (DEF-007). */}
+          <PageTransition key={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </Suspense>
       </main>
       {withShippingBand && <ShippingBand />}

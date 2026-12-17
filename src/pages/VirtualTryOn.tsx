@@ -35,6 +35,8 @@ const VirtualTryOn = () => {
                   type="button"
                   whileHover={{ y: -3 }}
                   onClick={() => setSelectedId(product._id)}
+                  data-testid="vto-product"
+                  data-product-id={product._id}
                   aria-pressed={selectedId === product._id}
                   className={cn(
                     "group overflow-hidden bg-mist text-left ring-offset-2 ring-offset-paper transition",

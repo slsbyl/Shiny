@@ -358,7 +358,7 @@ const ProductFormDialog = ({ open, product, categories, onClose, onSave }: Props
               {images.length < MAX_IMAGES && (
                 <label className="grid h-24 w-20 cursor-pointer place-items-center border border-dashed border-ink/30 text-ink/50 hover:border-ink hover:text-ink">
                   <ImagePlus size={20} strokeWidth={1.4} />
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" data-testid="pf-images" onChange={(e) => addImages(e.target.files)} />
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple className="sr-only" data-testid="pf-images" onChange={(e) => addImages(e.target.files)} />
                 </label>
               )}
             </div>

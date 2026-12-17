@@ -14,6 +14,7 @@ import reviewRouter from './routes/reviewRoutes.js';
 import notificationRouter from './routes/notificationRoutes.js';
 import analyticsRouter from './routes/analyticsRoutes.js';
 import marketingRouter from './routes/marketingRoutes.js';
+import testHookRouter from './routes/testHookRoutes.js';
 
 const API = '/api/v1';
 
@@ -44,6 +45,7 @@ export function createApp() {
   app.use(`${API}/notifications`, notificationRouter);
   app.use(`${API}/analytics`, analyticsRouter);
   app.use(marketingRouter);
+  if (config.testHooks) app.use(`${API}/test-hooks`, testHookRouter);
 
   app.use(notFound);
   app.use(errorHandler);

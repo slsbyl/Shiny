@@ -36,6 +36,18 @@ the API log prints each email instead, for example
 `[email] (local, not sent) to mona@shiny.local: كود تفعيل حسابك في Shiny — code 505038`.
 In the backend tests, `lastCode(email)` and `orderCode(email)` in `tests/helpers.js` return the code.
 
+### Test hooks (local demo only)
+
+`dev:demo` switches on two helpers for automated UI and API runs. Both are off unless set, and never
+work in production:
+
+- `TEST_HOOKS=on` adds `GET /api/v1/test-hooks/outbox?to=<email>`: the newest email "sent" to that
+  address, with its 6-digit `code`, password `resetToken` and `unsubscribe` link parts. Selenium,
+  Katalon, Jest and Postman read codes from it instead of the API log.
+- `VTO_STUB=on` answers try-on requests locally instead of calling the external AI service.
+
+Start the demo with `TEST_HOOKS=off` or `VTO_STUB=off` to turn them off.
+
 To send real emails, set `BREVO_API_KEY` and `EMAIL_FROM` in `fluffy-backend/.env` (Brevo's free plan:
 300 emails a day, no domain needed). `API_PUBLIC_URL` is the public address of the API, used for
 product photos in emails and for share links.
@@ -106,7 +118,9 @@ Outside `/api/v1`:
 | GET | `/api/v1/feeds/meta.csv` | product catalogue for Facebook/Instagram ads (Meta Commerce Manager); products without a photo are left out |
 
 Order statuses: `قيد الانتظار` (pending), `جاري التجهيز` (processing), `تم الشحن` (shipped),
-`تم التوصيل` (delivered), `ملغي` (cancelled).
+`تم التوصيل` (delivered), `ملغي` (cancelled). In English the website, emails and API all call
+processing "Being prepared". Deleting a pending or processing order puts its pieces back in stock;
+deleting a shipped or delivered order does not.
 
 Common errors: `400` invalid input or id, `401` not signed in or session expired, `403` signed in but not
 allowed, `404` not found, `409` conflict (already reviewed, out of stock, already cancelled), `429` too many requests.

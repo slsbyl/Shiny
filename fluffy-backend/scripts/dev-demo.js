@@ -16,6 +16,10 @@ const mongo = await MongoMemoryServer.create();
 process.env.DATABASE_URL = mongo.getUri('shiny-demo');
 process.env.NODE_ENV = 'development';
 process.env.RESEND_API_KEY = '';
+process.env.BREVO_API_KEY = ''; // never send real emails from the demo
+// Test helpers for Selenium, Katalon and API runs: read emailed codes, and a local stand-in for the try-on AI.
+process.env.TEST_HOOKS ??= 'on';
+process.env.VTO_STUB ??= 'on';
 // Automated UI and API test runs sign in far more often than people do. Run with RATE_LIMIT=on to test the limits themselves.
 process.env.RATE_LIMIT ??= 'off';
 process.env.JWT_SECRET = process.env.DEMO_JWT_SECRET || 'local-demo-secret-that-is-not-used-anywhere-else';

@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AuthCard from "@/components/auth/AuthCard";
 import { authApi } from "@/api/auth";
+import { isAxiosError } from "axios";
 import { getErrorMessage } from "@/lib/api";
+
+const INVALID_LINK = "This unsubscribe link is not valid.";
 
 /** Opened from the link at the bottom of "new in" emails; works without signing in. */
 const Unsubscribe = () => {
@@ -18,7 +21,13 @@ const Unsubscribe = () => {
     authApi
       .unsubscribe(u, t)
       .then((message) => setState({ status: "done", message }))
-      .catch((err) => setState({ status: "error", message: getErrorMessage(err, "This unsubscribe link is not valid.") }));
+      .catch((err) =>
+        setState({
+          status: "error",
+          // A damaged link fails validation (400): show the plain message, not the field-by-field details.
+          message: isAxiosError(err) && err.response?.status === 400 ? INVALID_LINK : getErrorMessage(err, INVALID_LINK),
+        }),
+      );
   }, [params]);
 
   return (

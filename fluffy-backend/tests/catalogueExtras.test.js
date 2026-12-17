@@ -78,3 +78,17 @@ describe('size guide per product', () => {
     expect((await api().get(`/api/v1/products/${product._id}`)).body.data.product.sizeChart).toBeUndefined();
   });
 });
+
+describe('category filter', () => {
+  it('ignores letter case, like the shop page (DEF-009)', async () => {
+    await createProduct({ name: 'Leopard Skirt', category: 'Skirts' });
+    await createProduct({ name: 'Plain Top', category: 'Tops' });
+
+    for (const category of ['Skirts', 'skirts', 'SKIRTS']) {
+      const res = await api().get(`/api/v1/products?category=${category}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data.products.map((p) => p.name)).toEqual(['Leopard Skirt']);
+    }
+    expect((await api().get('/api/v1/products?category=all')).body.data.products).toHaveLength(2);
+  });
+});

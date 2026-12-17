@@ -29,11 +29,13 @@ export function notifyStaff(notification) {
 
 export async function notifyOrderPlaced(order) {
   const reference = orderReference(order);
+  // Count pieces, not order lines: two of the same dress are "2 pieces".
+  const pieces = order.items.reduce((sum, item) => sum + item.quantity, 0);
   await Promise.all([
     notifyUser(order.user, {
       type: 'order_placed',
       title: `Order ${reference} received`,
-      message: `Thank you! We are preparing your ${order.items.length === 1 ? 'piece' : `${order.items.length} pieces`}.`,
+      message: `Thank you! We are preparing your ${pieces === 1 ? 'piece' : `${pieces} pieces`}.`,
       link: '/account',
     }),
     notifyStaff({

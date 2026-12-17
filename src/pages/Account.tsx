@@ -73,11 +73,13 @@ const EmailPreferences = () => {
         checked={on}
         disabled={busy}
         onChange={async (e) => {
+          // Read the new value now: after the await React has put the controlled box back to the old value.
+          const next = e.target.checked;
           setBusy(true);
           try {
-            await authApi.setMarketingEmails(e.target.checked);
+            await authApi.setMarketingEmails(next);
             await refreshUser();
-            toast({ title: e.target.checked ? "You're on the list" : "No more new-arrival emails" });
+            toast({ title: next ? "You're on the list" : "No more new-arrival emails" });
           } catch (err) {
             toast({ title: "Couldn't save", description: getErrorMessage(err), variant: "destructive" });
           } finally {
@@ -105,7 +107,7 @@ const Account = () => {
 
   const tiles = [
     { to: "/wishlist", label: "Wishlist", note: `${ids.length} saved`, Icon: Heart },
-    { to: "/cart", label: "Your bag", note: `${itemCount} items`, Icon: ShoppingBag },
+    { to: "/cart", label: "Your bag", note: `${itemCount} item${itemCount === 1 ? "" : "s"}`, Icon: ShoppingBag },
     { to: "/virtual-try-on", label: "Try-on studio", note: "See it on you", Icon: Sparkles },
     ...(isStaff ? [{ to: "/owner", label: "Dashboard", note: "Manage the store", Icon: LayoutDashboard }] : []),
   ];
@@ -160,6 +162,7 @@ const Account = () => {
             navigate("/", { replace: true });
           }}
           className="btn-outline-shiny mx-auto mt-10 flex"
+          data-testid="account-sign-out"
         >
           <LogOut size={15} /> Sign out
         </button>

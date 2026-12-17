@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Product from '../models/productModel.js';
+import { ORDER_STATUSES } from '../models/orderModel.js';
 import Settings from '../models/settingsModel.js';
 import { renderOrderConfirmation } from '../services/emailService.js';
 import { api, bearer, createOwner, createProduct, orderCode, useDatabase } from './helpers.js';
@@ -32,6 +33,16 @@ describe('placing an order', () => {
     expect(res.body.data.order.items[0].price).toBe(500);
     expect(res.body.data.order.shippingFee).toBe(60);
     expect(res.body.data.order.totalAmount).toBe(560);
+  });
+
+  it('never sends the cost price to the customer (DEF-001)', async () => {
+    const product = await createProduct({ price: 500, costPrice: 200 });
+
+    const res = await order([{ productId: String(product._id), size: 'M', color: '#ECAFB7', quantity: 1 }]);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.order.items[0].price).toBe(500);
+    expect(JSON.stringify(res.body)).not.toContain('unitCost');
   });
 
   it('ships for free once the subtotal reaches 1000 EGP', async () => {
@@ -111,6 +122,36 @@ describe('cancelling an order', () => {
     expect((await api().post(`/api/v1/orders/${id}/cancel`).send({})).status).toBe(403);
     expect((await api().post(`/api/v1/orders/${id}/cancel`).send({ cancelToken: 'a'.repeat(48) })).status).toBe(403);
     expect((await Product.findById(product._id)).stock).toBe(1);
+  });
+
+  it('tells the customer the real reason when it is too late to cancel (DEF-010)', async () => {
+    const owner = await createOwner();
+    const cases = [
+      [ORDER_STATUSES.processing, 'This order is already being prepared.'],
+      [ORDER_STATUSES.shipped, 'This order is already on its way.'],
+      [ORDER_STATUSES.delivered, 'This order has already been delivered.'],
+    ];
+    for (const [status, message] of cases) {
+      const { id, cancelToken } = await placed();
+      await api().patch(`/api/v1/orders/${id}/status`).set(bearer(owner.token)).send({ status });
+      const res = await api().post(`/api/v1/orders/${id}/cancel`).send({ cancelToken });
+      expect(res.status).toBe(409);
+      expect(res.body.message).toBe(message);
+    }
+  });
+
+  it('puts the pieces of a deleted, unshipped order back on sale (DEF-012)', async () => {
+    const { token } = await createOwner();
+    const pending = await placed();
+    expect((await api().delete(`/api/v1/orders/${pending.id}`).set(bearer(token))).status).toBe(204);
+    expect((await Product.findById(pending.product._id)).stock).toBe(3);
+
+    // A delivered order's pieces have left the shop: deleting the record must not add them back.
+    const delivered = await placed();
+    await api().patch(`/api/v1/orders/${delivered.id}/status`).set(bearer(token)).send({ status: ORDER_STATUSES.delivered });
+    expect((await api().delete(`/api/v1/orders/${delivered.id}`).set(bearer(token))).status).toBe(204);
+    expect((await Product.findById(delivered.product._id)).stock).toBe(1);
+    expect((await api().delete(`/api/v1/orders/${delivered.id}`).set(bearer(token))).status).toBe(404);
   });
 
   it('removed the old open restore-stock endpoint', async () => {

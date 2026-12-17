@@ -25,7 +25,8 @@ const orderItemSchema = new mongoose.Schema(
     /** The product's cost when the order was placed, so profit stays right if the cost changes later. Staff only. */
     unitCost: { type: Number, min: 0, select: false },
   },
-  { _id: false },
+  // unitCost is for profit reports only: never send it in an answer (it is still in memory right after an order is placed).
+  { _id: false, toJSON: hideFields('unitCost') },
 );
 
 /** The delivery address field by field, so the courier gets everything they need. */

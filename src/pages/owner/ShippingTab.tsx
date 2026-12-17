@@ -22,7 +22,12 @@ const ShippingTab = () => {
   }, [isSuccess]);
 
   const save = useMutation({
-    mutationFn: () => shippingApi.save(Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Math.max(0, Number(v) || 0)]))),
+    // A negative or unreadable fee is refused, not quietly saved as 0 (free delivery) (DEF-014).
+    mutationFn: async () => {
+      const wrong = Object.entries(draft).filter(([, v]) => !Number.isFinite(Number(v)) || Number(v) < 0).map(([gov]) => gov);
+      if (wrong.length) throw new Error(`Delivery fees must be 0 or more. Check: ${wrong.join("، ")}.`);
+      return shippingApi.save(Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Number(v)])));
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.shipping, data);
       toast({ title: "Shipping rates saved" });

@@ -66,3 +66,14 @@ describe('rate limiter', () => {
     expect(limited.headers['retry-after']).toBeDefined();
   });
 });
+
+describe('test hooks', () => {
+  it('are off unless TEST_HOOKS=on (the email outbox is never exposed by default)', async () => {
+    const { config } = await import('../config/env.js');
+    expect(config.testHooks).toBe(false);
+    expect(config.vtoStub).toBe(false);
+    const res = await api().get('/api/v1/test-hooks/outbox?to=owner@shiny.local');
+    expect(res.status).toBe(404);
+    expect(res.body.data).toBeUndefined();
+  });
+});

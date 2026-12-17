@@ -48,7 +48,7 @@ const TryOnPanel = ({ product }: { product: Product | null }) => {
     <div className="grid gap-5 sm:grid-cols-2">
       <label className="group relative grid aspect-[3/4] cursor-pointer place-items-center overflow-hidden border border-dashed border-ink/25 bg-mist/60 text-center transition-colors hover:border-petal-deep">
         {photo ? (
-          <img src={photo} alt="Your photo" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={photo} alt="Your photo" data-testid="vto-photo-preview" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <span className="px-6">
             <ImagePlus className="mx-auto mb-3 h-8 w-8 text-ink/50 transition-transform group-hover:scale-110" strokeWidth={1.3} />
@@ -56,13 +56,13 @@ const TryOnPanel = ({ product }: { product: Product | null }) => {
             <span className="mt-2 block font-serif text-sm text-ink/60">A clear, front-facing full-body photo works best.</span>
           </span>
         )}
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => choosePhoto(e.target.files?.[0])} />
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" data-testid="vto-photo-input" onChange={(e) => choosePhoto(e.target.files?.[0])} />
       </label>
 
       <div className="relative grid aspect-[3/4] place-items-center overflow-hidden bg-blush/50">
         <AnimatePresence mode="wait">
           {busy ? (
-            <motion.div key="busy" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="px-6 text-center">
+            <motion.div key="busy" data-testid="vto-busy" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="px-6 text-center">
               <Sparkles className="mx-auto h-8 w-8 animate-pulse text-rose" strokeWidth={1.3} />
               <p className="eyebrow mt-4 text-[0.62rem] tracking-[0.26em] text-ink">Styling your look…</p>
               <p className="mt-2 font-serif text-sm text-ink/60">This can take up to a minute.</p>
@@ -70,6 +70,7 @@ const TryOnPanel = ({ product }: { product: Product | null }) => {
           ) : result ? (
             <motion.img
               key="result"
+              data-testid="vto-result"
               src={result}
               alt={`You wearing ${product?.name ?? "the piece"}`}
               initial={{ opacity: 0, scale: 1.04 }}
@@ -81,21 +82,21 @@ const TryOnPanel = ({ product }: { product: Product | null }) => {
               {product?.image ? (
                 <img {...cdnProps(product.image, 120)} alt={product.name} className="mx-auto mb-4 h-32 w-24 object-cover shadow-soft" />
               ) : null}
-              <p className="eyebrow text-[0.62rem] tracking-[0.26em] text-ink/70">{product ? product.name : "Choose a piece"}</p>
+              <p className="eyebrow text-[0.62rem] tracking-[0.26em] text-ink/70" data-testid="vto-selected">{product ? product.name : "Choose a piece"}</p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {error && <p className="font-body text-sm text-destructive sm:col-span-2" role="alert">{error}</p>}
+      {error && <p className="font-body text-sm text-destructive sm:col-span-2" role="alert" data-testid="vto-error">{error}</p>}
 
       <div className="flex flex-wrap gap-3 sm:col-span-2">
-        <button type="button" className="btn-shiny flex-1" disabled={!photo || !product || busy} onClick={run}>
+        <button type="button" className="btn-shiny flex-1" data-testid="vto-run" disabled={!photo || !product || busy} onClick={run}>
           {result ? <RefreshCw size={16} strokeWidth={1.5} /> : <Sparkles size={16} strokeWidth={1.5} />}
           {result ? "Try again" : "Try it on"}
         </button>
         {result && (
-          <a href={result} download="shiny-try-on.png" target="_blank" rel="noopener noreferrer" className="btn-outline-shiny">
+          <a href={result} download="shiny-try-on.png" data-testid="vto-save" target="_blank" rel="noopener noreferrer" className="btn-outline-shiny">
             <Download size={15} strokeWidth={1.5} /> Save
           </a>
         )}

@@ -26,9 +26,11 @@ function withColorStock(fields) {
 
 export const getAllProducts = asyncHandler(async (req, res) => {
   const { category } = req.validated.query;
-  const key = category && category !== 'All' ? category : 'all';
+  // Categories match whatever the letter case ("skirts" finds "Skirts"), like the shop page does (DEF-009).
+  const key = category && category.toLowerCase() !== 'all' ? category.toLowerCase() : 'all';
   const products = await cached(`list:${key}`, () =>
     Product.find(key === 'all' ? {} : { category: key })
+      .collation({ locale: 'en', strength: 2 })
       .sort({ createdAt: -1 })
       .limit(MAX_LISTED)
       .select('-__v')

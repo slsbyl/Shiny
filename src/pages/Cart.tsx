@@ -377,7 +377,7 @@ const Cart = () => {
                     </div>
                     <div>
                       <label className="field-label" htmlFor="co-phone">Phone</label>
-                      <input id="co-phone" type="tel" className="field" required minLength={5} maxLength={30} pattern="[+\d\s()\-]+" autoComplete="tel" dir="ltr" value={form.phone} onChange={set("phone")} />
+                      <input id="co-phone" type="tel" className="field" required minLength={5} maxLength={30} pattern="[+\d\s\(\)\-]+" autoComplete="tel" dir="ltr" value={form.phone} onChange={set("phone")} />
                     </div>
                     <div>
                       <label className="field-label" htmlFor="co-gov">Governorate</label>

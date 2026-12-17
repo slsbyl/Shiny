@@ -1,7 +1,7 @@
 import Order from '../models/orderModel.js';
 import { AppError, asyncHandler } from '../utils/AppError.js';
 import { STAFF_ROLES } from '../models/userModel.js';
-import { cancelOrder as cancelOrderService, placeOrder, updateOrderStatus } from '../services/orderService.js';
+import { cancelOrder as cancelOrderService, deleteOrder as deleteOrderService, placeOrder, updateOrderStatus } from '../services/orderService.js';
 import { sendCode } from '../services/emailCodeService.js';
 
 /** The dashboard shows the newest orders; older ones still count in analytics. */
@@ -42,7 +42,6 @@ export const setOrderStatus = asyncHandler(async (req, res) => {
 });
 
 export const deleteOrder = asyncHandler(async (req, res) => {
-  const order = await Order.findByIdAndDelete(req.params.id);
-  if (!order) throw new AppError(404, 'Order not found.');
+  await deleteOrderService(req.params.id);
   res.status(204).end();
 });

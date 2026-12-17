@@ -63,7 +63,7 @@ const SignUp = () => {
         </div>
         <div>
           <label className="field-label" htmlFor="su-phone">Phone (optional)</label>
-          <input id="su-phone" type="tel" className="field" autoComplete="tel" dir="ltr" maxLength={30} pattern="[+\d\s()\-]*" value={form.phone} onChange={set("phone")} />
+          <input id="su-phone" type="tel" className="field" autoComplete="tel" dir="ltr" maxLength={30} pattern="[+\d\s\(\)\-]*" value={form.phone} onChange={set("phone")} />
         </div>
         <div>
           <label className="field-label" htmlFor="su-password">Password</label>

@@ -183,13 +183,21 @@ function announceStatus(order) {
   if (order.email) sendEmail({ to: order.email, ...renderOrderStatus(order, STATUS_LABELS[order.status]) });
 }
 
+/** Why a customer can no longer cancel, in words that match the order's real status (DEF-010). */
+function tooLateToCancel(status) {
+  const label = STATUS_LABELS[status];
+  if (label === 'Shipped') return 'This order is already on its way.';
+  if (label === 'Delivered') return 'This order has already been delivered.';
+  return 'This order is already being prepared.';
+}
+
 export async function cancelOrder(orderId, { isStaff = false, cancelToken } = {}) {
   const order = await Order.findById(orderId).select('+cancelTokenHash +cancelTokenExpires');
   if (!order) throw new AppError(404, 'Order not found.');
 
   if (!isStaff) {
     if (!tokenMatches(order, cancelToken)) throw new AppError(403, 'This order can no longer be cancelled online.');
-    if (!PENDING_STATUSES.includes(order.status)) throw new AppError(409, 'This order is already being prepared.');
+    if (!PENDING_STATUSES.includes(order.status)) throw new AppError(409, tooLateToCancel(order.status));
   }
 
   const cancelled = await Order.findOneAndUpdate(
@@ -216,5 +224,19 @@ export async function updateOrderStatus(orderId, status) {
   order.status = status;
   await order.save();
   if (changed) announceStatus(order);
+  return order;
+}
+
+/** Statuses whose pieces are still in the shop: deleting such an order puts them back on sale. */
+const STILL_IN_SHOP = [ORDER_STATUSES.pending, ORDER_STATUSES.processing, 'Pending', 'Processing'];
+
+/**
+ * Deletes an order. An order that was never shipped still holds its pieces, so they go back to
+ * stock first (DEF-012: deleting a pending order used to lose them from the shop for good).
+ */
+export async function deleteOrder(orderId) {
+  const order = await Order.findByIdAndDelete(orderId);
+  if (!order) throw new AppError(404, 'Order not found.');
+  if (STILL_IN_SHOP.includes(order.status)) await restoreStock(stockLines(order.items));
   return order;
 }

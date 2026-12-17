@@ -20,6 +20,12 @@ function garmentCategory(category = '') {
 export const tryOn = asyncHandler(async (req, res) => {
   const { humanImage, productImage, category } = req.validated.body;
 
+  // Local demo with VTO_STUB=on: answer with the person's own photo so UI and API tests are repeatable.
+  if (config.vtoStub) {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return res.json({ status: 'success', data: { resultImage: humanImage, stub: true } });
+  }
+
   let result;
   try {
     const client = await Client.connect(TRY_ON_SPACE, config.huggingFaceApiKey ? { hf_token: config.huggingFaceApiKey } : {});

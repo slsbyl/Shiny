@@ -37,7 +37,7 @@ const OwnerDashboard = () => {
   const loading = [products, orders].some((q) => q.isLoading);
   const productList = products.data ?? [];
   const orderList = orders.data ?? [];
-  const toPrepare = orderList.filter((o) => ["Pending", "Processing"].includes(orderStatusInfo(o.status).label)).length;
+  const toPrepare = orderList.filter((o) => ["Pending", "Being prepared"].includes(orderStatusInfo(o.status).label)).length;
   const lowStock = productList.filter((p) => p.stock <= LOW_STOCK).length;
 
   return (

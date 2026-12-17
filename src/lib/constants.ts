@@ -10,7 +10,7 @@ export const EGYPT_GOVERNORATES = [
 /** Retail order statuses: stored value → English label. */
 export const ORDER_STATUSES = [
   { value: "قيد الانتظار", label: "Pending", tone: "bg-amber-50 text-amber-800 border-amber-200" },
-  { value: "جاري التجهيز", label: "Processing", tone: "bg-sky-50 text-sky-800 border-sky-200" },
+  { value: "جاري التجهيز", label: "Being prepared", tone: "bg-sky-50 text-sky-800 border-sky-200" },
   { value: "تم الشحن", label: "Shipped", tone: "bg-violet-50 text-violet-800 border-violet-200" },
   { value: "تم التوصيل", label: "Delivered", tone: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   { value: "ملغي", label: "Cancelled", tone: "bg-rose-50 text-rose-800 border-rose-200" },

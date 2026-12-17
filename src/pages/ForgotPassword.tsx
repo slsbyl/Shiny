@@ -30,13 +30,13 @@ const ForgotPassword = () => {
       title="Reset password"
       subtitle="We'll email you a link to choose a new one."
       footer={
-        <Link to="/login" className="text-ink underline decoration-petal decoration-2 underline-offset-4 hover:text-rose">
+        <Link to="/login" data-testid="forgot-back-link" className="text-ink underline decoration-petal decoration-2 underline-offset-4 hover:text-rose">
           Back to sign in
         </Link>
       }
     >
       {sent ? (
-        <div className="text-center" role="status">
+        <div className="text-center" role="status" data-testid="forgot-sent">
           <MailCheck className="mx-auto h-10 w-10 text-rose" strokeWidth={1.3} />
           <p className="mt-4 font-serif text-lg text-ink/80">{sent}</p>
         </div>

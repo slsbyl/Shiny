@@ -108,7 +108,10 @@ const ProductsTab = ({ products }: { products: Product[] }) => {
                   {typeof product.costPrice === "number" ? (
                     <span className={product.price - product.costPrice < 0 ? "text-destructive" : "text-emerald-800"}>
                       {formatPrice(product.price - product.costPrice)}
-                      <span className="ml-1.5 text-sm text-ink/45">{Math.round(((product.price - product.costPrice) / product.price) * 100)}%</span>
+                      {/* A free piece (price 0) has no margin percentage: dividing by 0 showed "-Infinity%" (DEF-011). */}
+                      {product.price > 0 && (
+                        <span className="ml-1.5 text-sm text-ink/45">{Math.round(((product.price - product.costPrice) / product.price) * 100)}%</span>
+                      )}
                     </span>
                   ) : (
                     "—"

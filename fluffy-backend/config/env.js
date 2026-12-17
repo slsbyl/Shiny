@@ -91,4 +91,11 @@ export const config = Object.freeze({
   freeShippingThreshold: Number(env.FREE_SHIPPING_THRESHOLD) || 1000,
   /** RATE_LIMIT=off turns the request limits off (for automated test runs only; keep them on in production). */
   rateLimitEnabled: !isTest && env.RATE_LIMIT !== 'off',
+  /**
+   * TEST_HOOKS=on (local demo only, never in production) adds GET /api/v1/test-hooks/outbox so
+   * automated UI and API tests can read the email codes and reset links that were "sent".
+   */
+  testHooks: !isProduction && env.TEST_HOOKS === 'on',
+  /** VTO_STUB=on (local demo only) answers try-on requests without calling the external AI service. */
+  vtoStub: !isProduction && env.VTO_STUB === 'on',
 });

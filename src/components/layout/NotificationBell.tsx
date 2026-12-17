@@ -141,6 +141,7 @@ const NotificationBell = ({ buttonClassName, iconClassName }: { buttonClassName:
                         type="button"
                         onClick={() => remove.mutate(notification._id)}
                         aria-label="Dismiss notification"
+                        data-testid="notification-dismiss"
                         className="absolute right-3 top-3.5 grid h-6 w-6 place-items-center rounded-full text-ink/35 opacity-0 transition-opacity hover:bg-blush hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
                       >
                         <X size={13} />
