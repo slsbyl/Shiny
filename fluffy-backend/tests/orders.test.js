@@ -45,12 +45,17 @@ describe('placing an order', () => {
     expect(JSON.stringify(res.body)).not.toContain('unitCost');
   });
 
-  it('ships for free once the subtotal reaches 1000 EGP', async () => {
+  it('ships for free once the subtotal reaches 2000 EGP, and charges the fee just below it', async () => {
     const product = await createProduct({ price: 500 });
+    const below = await createProduct({ price: 1999 });
     await Settings.create({ type: 'shipping', rates: { القاهرة: 60 } });
-    const res = await order([{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 2 }]);
+    const res = await order([{ productId: String(product._id), size: 'S', color: '#ECAFB7', quantity: 4 }]);
     expect(res.body.data.order.shippingFee).toBe(0);
-    expect(res.body.data.order.totalAmount).toBe(1000);
+    expect(res.body.data.order.totalAmount).toBe(2000);
+
+    const paid = await order([{ productId: String(below._id), size: 'S', color: '#ECAFB7', quantity: 1 }]);
+    expect(paid.body.data.order.shippingFee).toBe(60);
+    expect(paid.body.data.order.totalAmount).toBe(2059);
   });
 
   it('reserves stock and refuses to oversell', async () => {

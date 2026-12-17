@@ -88,7 +88,7 @@ export const config = Object.freeze({
    * database keeps only short URLs. Without it (local demo, tests) photos stay inside the product.
    */
   cloudinaryUrl: env.CLOUDINARY_URL || '',
-  freeShippingThreshold: Number(env.FREE_SHIPPING_THRESHOLD) || 1000,
+  freeShippingThreshold: Number(env.FREE_SHIPPING_THRESHOLD) || 2000,
   /** RATE_LIMIT=off turns the request limits off (for automated test runs only; keep them on in production). */
   rateLimitEnabled: !isTest && env.RATE_LIMIT !== 'off',
   /**

@@ -36,7 +36,7 @@ export const SIZE_OPTIONS = ["XS", "S", "M", "L", "XL", "XXL"] as const;
 export const DEFAULT_CATEGORIES = ["Dresses", "Tops", "Skirts", "Bottoms", "Outerwear", "Knitwear"];
 
 /** Fallback used until the API answers; the server value always wins. */
-export const DEFAULT_FREE_SHIPPING_THRESHOLD = 1000;
+export const DEFAULT_FREE_SHIPPING_THRESHOLD = 2000;
 
 export const SOCIAL_LINKS = {
   instagram: "https://www.instagram.com/shiny248711",

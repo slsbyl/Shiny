@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/format";
 import Reveal from "@/components/motion/Reveal";
 
 /**
- * The blush "FREE SHIPPING OVER 1000 EGP" band from the mockup. The threshold comes from the API.
+ * The blush "FREE SHIPPING OVER 2000 EGP" band from the mockup. The threshold comes from the API.
  * Sized by screen width so phones show the same composition as desktop.
  */
 const BandPaw = ({ side, delay }: { side: "left" | "right"; delay?: string }) => (

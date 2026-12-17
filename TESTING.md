@@ -148,7 +148,7 @@ Errors about email codes also carry a `code`: `CODE_INVALID`, `CODE_EXPIRED`, `C
 | Stock per colour | whole number 0 to 1,000,000 per colour, up to 20 colours | an order fails with 409 when its colour has too few |
 | Product cost | 0 to 10,000,000, optional | profit = sales − cost; shipping fees and cancelled orders are excluded |
 | Analytics `range` | `7d`, `30d`, `90d`, `12m`, `all` | anything else is 400 |
-| Free shipping | subtotal of 1,000 EGP or more | below that the governorate's fee applies |
+| Free shipping | subtotal of 2,000 EGP or more | below that the governorate's fee applies |
 | Cancel an order (customer) | within 60 minutes, while still pending | |
 | Password reset link | valid for 10 minutes, once | |
 

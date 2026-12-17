@@ -94,7 +94,7 @@ function sampleOrders(products, saraId) {
       }
       const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
       const governorate = pick(GOVS);
-      const shippingFee = subtotal >= 1000 ? 0 : EGYPT_GOVERNORATES.indexOf(governorate) < 3 ? 60 : 85;
+      const shippingFee = subtotal >= 2000 ? 0 : EGYPT_GOVERNORATES.indexOf(governorate) < 3 ? 60 : 85;
       const createdAt = new Date(Date.now() - daysAgo * 86_400_000 - Math.floor(random() * 10) * 3_600_000);
       const customerName = pick(NAMES);
       const status =

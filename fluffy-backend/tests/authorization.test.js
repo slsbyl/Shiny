@@ -67,7 +67,7 @@ describe('public endpoints', () => {
     expect((await api().get('/api/v1/products')).body.data.products).toHaveLength(1);
     const shipping = await api().get('/api/v1/shipping-rates');
     expect(shipping.status).toBe(200);
-    expect(shipping.body.data.freeShippingThreshold).toBe(1000);
+    expect(shipping.body.data.freeShippingThreshold).toBe(2000);
   });
 
   it('rejects malformed ids with 400 instead of crashing', async () => {
