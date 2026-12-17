@@ -50,20 +50,20 @@
       }
       /* "hiny" (and the paw) stays still. */
       .splash-word { clip-path: inset(0 0 0 32.3%); }
-      /* The S: only its tail moves, rocking from the foot where it meets the "h". */
+      /* The S: only its tail moves. The base stays fixed where it meets the "h", and the tip swings left and right. */
       .splash-s {
         clip-path: inset(0 67.7% 16% 0);
         transform-origin: 28% 84%;
-        animation: splash-sway 2.6s ease-in-out infinite;
+        animation: splash-sway 2.4s ease-in-out infinite;
       }
       @keyframes splash-in {
         from { opacity: 0; transform: translateY(6px); }
         to { opacity: 1; transform: none; }
       }
       @keyframes splash-sway {
-        0%, 100% { transform: rotate(0deg); }
-        40% { transform: rotate(-3.2deg); }
-        75% { transform: rotate(1.4deg); }
+        0%, 100% { transform: skewX(0deg); }
+        35% { transform: skewX(-8deg); }
+        70% { transform: skewX(4deg); }
       }
       @keyframes splash-failsafe { to { opacity: 0; visibility: hidden; } }
       @media (prefers-reduced-motion: reduce) {
