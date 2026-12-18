@@ -54,15 +54,16 @@ const OrdersTab = ({ orders }: { orders: Order[] }) => {
             const status = orderStatusInfo(order.status);
             const cancelled = isCancelled(order.status);
             return (
-              <li key={order._id} data-testid="owner-order" data-order-id={order._id} className={cn("relative border border-ink/10 bg-white/70 p-5", cancelled && "opacity-70")}>
+              <li key={order._id} data-testid="owner-order" data-order-id={order._id} className={cn("relative min-w-0 border border-ink/10 bg-white/70 p-4 md:p-5", cancelled && "opacity-70")}>
                 <span className="absolute inset-y-0 left-0 w-1 bg-petal" aria-hidden />
                 <div className="flex flex-col gap-3 border-b border-ink/10 pb-4 md:flex-row md:items-center md:justify-between">
                   <div>
                     <p className="font-display text-lg">Order #{shortId(order._id)}</p>
                     <p className="font-body text-xs text-ink/50">{formatDate(order.createdAt ?? order.date)}</p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className={cn("rounded-full border px-3 py-1 font-body text-[0.6875rem] font-bold", status.tone)}>{status.label}</span>
+                  {/* On a phone the controls wrap onto two lines instead of running off the card. */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className={cn("shrink-0 rounded-full border px-3 py-1 font-body text-[0.6875rem] font-bold", status.tone)}>{status.label}</span>
                     <select
                       aria-label="Change status"
                       data-testid="owner-order-status"
@@ -81,10 +82,10 @@ const OrdersTab = ({ orders }: { orders: Order[] }) => {
                         </option>
                       ))}
                     </select>
-                    <p className="font-serif text-xl font-semibold">{formatPrice(order.totalAmount)}</p>
+                    <p className="whitespace-nowrap font-serif text-xl font-semibold">{formatPrice(order.totalAmount)}</p>
                     <button
                       type="button"
-                      className="p-2 text-ink/40 hover:text-destructive"
+                      className="ml-auto p-2 text-ink/40 hover:text-destructive md:ml-0"
                       aria-label="Delete order"
                       data-testid="owner-order-delete"
                       onClick={() => window.confirm("Delete this order permanently?") && remove.mutate(order._id)}
@@ -93,8 +94,8 @@ const OrdersTab = ({ orders }: { orders: Order[] }) => {
                     </button>
                   </div>
                 </div>
-                <div className="mt-4 grid gap-6 md:grid-cols-2">
-                  <dl className="space-y-1 font-serif text-base">
+                <div className="mt-4 grid min-w-0 gap-6 md:grid-cols-2">
+                  <dl className="min-w-0 space-y-1 font-serif text-base">
                     {[
                       ["Name", order.customerName],
                       ["Phone", order.phone],
@@ -109,21 +110,22 @@ const OrdersTab = ({ orders }: { orders: Order[] }) => {
                     ].map(([label, value]) =>
                       value ? (
                         <div key={label} className="flex gap-3">
-                          <dt className="w-28 shrink-0 text-ink/50">{label}</dt>
-                          <dd className="break-words" dir="auto">{value}</dd>
+                          <dt className="w-24 shrink-0 text-ink/50 md:w-28">{label}</dt>
+                          {/* min-w-0 + anywhere: long emails and addresses break inside the card. */}
+                          <dd className="min-w-0 flex-1 [overflow-wrap:anywhere]" dir="auto">{value}</dd>
                         </div>
                       ) : null,
                     )}
                   </dl>
-                  <ul className="space-y-2">
+                  <ul className="min-w-0 space-y-2">
                     {order.items.map((item, i) => (
                       <li key={i} className="flex items-center gap-3 bg-paper p-2">
                         <div className="h-12 w-10 shrink-0 bg-mist">{(item.image || photoById.get(item.productId)) && (
                             <img {...cdnProps(item.image || photoById.get(item.productId), 80)} alt="" loading="lazy" className="h-full w-full object-cover" />
                           )}</div>
-                        <div className="flex-1">
-                          <p className="font-serif text-base font-semibold">{item.productName}</p>
-                          <p className="flex items-center gap-2 font-body text-[0.6875rem] text-ink/55">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-serif text-base font-semibold [overflow-wrap:anywhere]">{item.productName}</p>
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-body text-[0.6875rem] text-ink/55">
                             {item.size && <span>Size {item.size}</span>}
                             {item.color && (
                               <span className="flex items-center gap-1">
@@ -134,7 +136,7 @@ const OrdersTab = ({ orders }: { orders: Order[] }) => {
                             <span>× {item.quantity}</span>
                           </p>
                         </div>
-                        <p className="font-serif text-base">{formatPrice(item.price * item.quantity)}</p>
+                        <p className="shrink-0 whitespace-nowrap font-serif text-base">{formatPrice(item.price * item.quantity)}</p>
                       </li>
                     ))}
                   </ul>
