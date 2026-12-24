@@ -19,13 +19,16 @@ const StoreLayout = ({ withShippingBand = true }: { withShippingBand?: boolean }
       </a>
       <Header />
       <main id="main" className="flex-1">
-        <Suspense fallback={<PageLoader />}>
-          {/* No fade-out: while a page faded out it already showed the next page, so two copies existed
-              for a moment and anything typed into the leaving one was lost (DEF-007). */}
-          <PageTransition key={location.pathname}>
+        {/* No fade-out: while a page faded out it already showed the next page, so two copies existed
+            for a moment and anything typed into the leaving one was lost (DEF-007).
+            The fade-in sits outside Suspense: a page that waits for its code after something was already
+            shown (a staff page shows a loader while the session is checked) made React hide and re-show the
+            fading wrapper, and the fade stopped at opacity 0, so the whole page stayed invisible (DEF-019). */}
+        <PageTransition key={location.pathname}>
+          <Suspense fallback={<PageLoader />}>
             <Outlet />
-          </PageTransition>
-        </Suspense>
+          </Suspense>
+        </PageTransition>
       </main>
       {withShippingBand && <ShippingBand />}
       <Footer />
